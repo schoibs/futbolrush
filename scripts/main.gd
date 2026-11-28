@@ -21,6 +21,10 @@ enum GameState { START, PLAYING, GAME_OVER }
 @export var sprinter_speed_bonus := 120.0
 @export var tracker_defender_scene: PackedScene
 @export var tracker_chance := 0.20
+@export var heavy_defender_scene: PackedScene
+@export var heavy_chance := 0.15
+@export var heavy_speed_multiplier := 0.65
+@export var heavy_half_width := 55.0
 @export var goal_y := 45.0
 
 @export_group("Moving Goal")
@@ -139,8 +143,11 @@ func spawn_defender() -> void:
 		defender.speed += sprinter_speed_bonus
 	elif chosen_scene == tracker_defender_scene:
 		defender.target = player
+	elif chosen_scene == heavy_defender_scene:
+		defender.speed *= heavy_speed_multiplier
+		defender.target = player
 	
-	var spawn_x := get_spawn_x()
+	var spawn_x := get_spawn_x(heavy_half_width if chosen_scene == heavy_defender_scene else defender_half_width)
 	defender.position = Vector2(spawn_x, defender_start_y)
 
 	defender.hit_player.connect(_on_defender_hit_player)
@@ -164,10 +171,10 @@ func get_current_defender_speed() -> float:
 	var speed_range := get_current_speed_range()
 	return randf_range(speed_range.x, speed_range.y)
 
-func get_spawn_x() -> float:
+func get_spawn_x(half_width: float) -> float:
 	var viewport_width := get_viewport_rect().size.x
-	var min_x := defender_half_width
-	var max_x := viewport_width - defender_half_width
+	var min_x := half_width
+	var max_x := viewport_width - half_width
 
 	for _attempt in range(8):
 #		try up to 8 random positions and use first one that seems fair
@@ -186,6 +193,8 @@ func choose_defender_scene() -> PackedScene:
 			return sprinter_defender_scene
 		if tracker_defender_scene != null and roll < sprinter_chance + tracker_chance:
 			return tracker_defender_scene
+		if heavy_defender_scene != null and roll < sprinter_chance + tracker_chance + heavy_chance:
+			return heavy_defender_scene
 
 	return defender_scene
 

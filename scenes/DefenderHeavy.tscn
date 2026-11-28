@@ -1,0 +1,65 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/defender_tracker.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/sprites/heavy_defender_sheet.png" id="2_sprite"]
+[ext_resource type="Texture2D" path="res://art/sprites/shadow_pixel.png" id="3_shadow"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_heavy"]
+size = Vector2(110, 96)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heavy_1"]
+atlas = ExtResource("2_sprite")
+region = Rect2(0, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heavy_2"]
+atlas = ExtResource("2_sprite")
+region = Rect2(48, 0, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heavy_3"]
+atlas = ExtResource("2_sprite")
+region = Rect2(0, 48, 48, 48)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heavy_4"]
+atlas = ExtResource("2_sprite")
+region = Rect2(48, 48, 48, 48)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_heavy"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heavy_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heavy_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heavy_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heavy_4")
+}],
+"loop": true,
+"name": &"run",
+"speed": 10.0
+}]
+
+[node name="DefenderHeavy" type="Area2D"]
+texture_filter = 1
+script = ExtResource("1_script")
+half_height = 105.0
+tracking_speed = 80.0
+tracking_seconds = 3.0
+horizontal_margin = 55.0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_heavy")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+position = Vector2(0, 50)
+scale = Vector2(6, 5)
+texture = ExtResource("3_shadow")
+
+[node name="RunAnimation" type="AnimatedSprite2D" parent="."]
+scale = Vector2(4, 4)
+sprite_frames = SubResource("SpriteFrames_heavy")
+animation = &"run"

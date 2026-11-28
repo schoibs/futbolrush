@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://art/sprites/pitch_pixel.png" id="5_nxtc6"]
 [ext_resource type="PackedScene" uid="uid://c5y7s4ymcwtu4" path="res://scenes/Goal.tscn" id="8_jlsqs"]
 [ext_resource type="PackedScene" path="res://scenes/DefenderTracker.tscn" id="9_tracker"]
+[ext_resource type="PackedScene" path="res://scenes/DefenderHeavy.tscn" id="10_heavy"]
 
 [node name="Main" type="Node2D" unique_id=593698997]
 texture_filter = 1
@@ -17,6 +18,7 @@ script = ExtResource("1_0bbpv")
 defender_scene = ExtResource("2_vcsgt")
 sprinter_defender_scene = ExtResource("3_c01mt")
 tracker_defender_scene = ExtResource("9_tracker")
+heavy_defender_scene = ExtResource("10_heavy")
 
 [node name="PitchBackground" type="Node2D" parent="." unique_id=778941993]
 script = ExtResource("4_c01mt")
