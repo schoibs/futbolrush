@@ -17,7 +17,7 @@ FutbolRush is a small portrait-oriented 2D football shooting game. You control a
 - Space: shoot
 - Click `Play` or `Restart` from the game menus
 
-## Notes
+## Gameplay
 
 - Avoid the defenders. Colliding with a defender ends the game. 
 - The defenders get faster and appear more often as you survive. Different type of defenders join the game as the game progresses.
