@@ -13,7 +13,6 @@ enum GameState { START, PLAYING, GAME_OVER }
 @export var safe_intro_gap := 140.0
 
 @export var defender_scene: PackedScene
-@export var defender_speed := 300.0
 @export var defender_half_width := 30.0
 @export var defender_start_y := -50.0
 
@@ -50,27 +49,14 @@ var goal_move_direction := 1.0
 
 func _ready() -> void:
 	randomize()
-	spawn_timer.one_shot = true
 	player_start_position = player.position
 	ball.setup(player)
 	
 	position_goal()
 	load_best_score()
 	
-	if not spawn_timer.timeout.is_connected(_on_spawn_timer_timeout):
-		spawn_timer.timeout.connect(_on_spawn_timer_timeout)
-
-	if not hud.play_pressed.is_connected(_on_hud_play_pressed):
-		hud.play_pressed.connect(_on_hud_play_pressed)
-
-	if not hud.restart_pressed.is_connected(_on_hud_restart_pressed):
-		hud.restart_pressed.connect(_on_hud_restart_pressed)
-		
-	if not goal.ball_entered.is_connected(_on_goal_ball_entered):
-		goal.ball_entered.connect(_on_goal_ball_entered)
-		
-	if not player.shoot_requested.is_connected(_on_player_shoot_requested):
-		player.shoot_requested.connect(_on_player_shoot_requested)
+	goal.ball_entered.connect(_on_goal_ball_entered)
+	player.shoot_requested.connect(_on_player_shoot_requested)
 
 	enter_start_state()
 
@@ -140,7 +126,6 @@ func spawn_defender() -> void:
 	if chosen_scene == sprinter_defender_scene:
 		defender.speed += sprinter_speed_bonus
 	
-	var viewport_width := get_viewport_rect().size.x
 	var spawn_x := get_spawn_x()
 	defender.position = Vector2(spawn_x, defender_start_y)
 
@@ -170,7 +155,7 @@ func get_spawn_x() -> float:
 	var min_x := defender_half_width
 	var max_x := viewport_width - defender_half_width
 
-	for attempt in range(8):
+	for _attempt in range(8):
 #		try up to 8 random positions and use first one that seems fair
 		var candidate := randf_range(min_x, max_x)
 		var far_enough_from_player := absf(candidate - player.position.x) >= safe_intro_gap
@@ -217,13 +202,6 @@ func position_goal() -> void:
 #	goal's x position is always half of whatever the screen width
 	goal.position = Vector2(viewport_width * 0.5, goal_y)
 
-func score_goal() -> void:
-	if game_state != GameState.PLAYING:
-		return
-
-	score += 1
-	hud.set_score(score)
-
 func update_goal_motion(delta: float) -> void:
 	var viewport_width := get_viewport_rect().size.x
 	var min_goal_x := goal_half_width + goal_horizontal_margin
@@ -250,16 +228,12 @@ func _on_goal_ball_entered(ball_area: Area2D) -> void:
 	if game_state != GameState.PLAYING:
 		return
 
-	if not ball_area.has_method("is_in_flight"):
+	if ball_area != ball or not ball.is_in_flight():
 		return
 
-	if not ball_area.is_in_flight():
-		return
-
-	score_goal()
-
-	if ball_area.has_method("handle_goal"):
-		ball_area.handle_goal()
+	score += 1
+	hud.set_score(score)
+	ball.handle_goal()
 
 func _on_defender_hit_player() -> void:
 	enter_game_over_state()
@@ -268,17 +242,5 @@ func _on_player_shoot_requested(direction: Vector2) -> void:
 	if game_state != GameState.PLAYING:
 		return
 
-	if not ball.has_method("is_ready"):
-		return
-
-	if not ball.is_ready():
-		return
-
 	ball.launch(direction)
-
-func _on_hud_play_pressed() -> void:
-	start_run()
-
-func _on_hud_restart_pressed() -> void:
-	start_run()
 	

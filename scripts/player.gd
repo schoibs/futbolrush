@@ -1,7 +1,9 @@
 extends Area2D
 
-signal died
 signal shoot_requested(direction: Vector2)
+
+const AIM_PIXEL := 4.0
+const AIM_GOLD := Color("#ffda7d")
 
 @export var max_speed := 520.0
 @export var acceleration := 1800.0
@@ -16,8 +18,6 @@ signal shoot_requested(direction: Vector2)
 
 @onready var player_animation: AnimatedSprite2D = $PlayerAnimation
 @onready var aim_indicator: Node2D = $AimIndicator
-@onready var aim_line: Line2D = $AimIndicator/AimLine
-@onready var aim_arrow_head: Polygon2D = $AimIndicator/AimArrowHead
 
 var velocity_x := 0.0
 var current_aim_degrees := 0.0
@@ -28,7 +28,8 @@ func _ready() -> void:
 	
 	if player_animation.sprite_frames != null and player_animation.sprite_frames.has_animation("dribble"):
 		player_animation.play("dribble")
-	
+
+	aim_indicator.draw.connect(_draw_aim_indicator)
 	reset_aim()
 	set_aim_active(false)
 
@@ -64,17 +65,21 @@ func update_aim(delta: float) -> void:
 	update_aim_visual()
 	
 func update_aim_visual() -> void:
-	aim_indicator.rotation_degrees = current_aim_degrees
-	aim_line.points = PackedVector2Array([
-		Vector2.ZERO,
-		Vector2(0.0, -aim_length),
-	])
-	aim_arrow_head.position = Vector2(0.0, -aim_length)
-	aim_arrow_head.polygon = PackedVector2Array([
-		Vector2(0.0, -14.0),
-		Vector2(-9.0, 7.0),
-		Vector2(9.0, 7.0),
-	])
+	aim_indicator.queue_redraw()
+
+func _draw_aim_indicator() -> void:
+	var pixel_size := Vector2.ONE * AIM_PIXEL
+	var direction := get_aim_direction()
+	for step in range(1, 6):
+		var point := (direction * aim_length * step / 7.0).snapped(pixel_size)
+		aim_indicator.draw_rect(Rect2(point, pixel_size), AIM_GOLD)
+
+	var tip := direction * aim_length
+	var across := direction.orthogonal()
+	for row in range(3):
+		for column in range(-row, row + 1):
+			var point := (tip - direction * row * AIM_PIXEL + across * column * AIM_PIXEL).snapped(pixel_size)
+			aim_indicator.draw_rect(Rect2(point, pixel_size), AIM_GOLD)
 	
 func get_aim_direction() -> Vector2:
 	var radians := deg_to_rad(current_aim_degrees)

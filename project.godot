@@ -12,8 +12,8 @@ config_version=5
 
 config/name="futbolrush"
 run/main_scene="uid://c3ioakxxdlrly"
-config/features=PackedStringArray("4.6", "Mobile")
-config/icon="res://icon.svg"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://art/sprites/icon_pixel.png"
 
 [display]
 

@@ -1,8 +1,21 @@
 extends Area2D
 
-signal missed
-
 enum BallState { READY, IN_FLIGHT }
+
+const BALL_PIXELS := [
+	"  ###  ",
+	" #..+# ",
+	"#.##..#",
+	"#.##.+#",
+	"#...+##",
+	" #+### ",
+	"  ###  ",
+]
+const BALL_COLORS := {
+	"#": Color("#15263b"),
+	".": Color("#f6f4df"),
+	"+": Color("#a0bcc6"),
+}
 
 @export_group("Bounce")
 
@@ -27,9 +40,7 @@ var bounce_cooldown_remaining := 0.0
 
 func _ready() -> void:
 	add_to_group("ball")
-	if not area_entered.is_connected(_on_area_entered):
-		area_entered.connect(_on_area_entered)
-	queue_redraw()
+	area_entered.connect(_on_area_entered)
 
 func setup(follow_player: Node2D) -> void:
 	player = follow_player
@@ -50,13 +61,19 @@ func _physics_process(delta: float) -> void:
 		global_position += velocity * delta
 
 		if is_offscreen():
-			miss()
+			schedule_reset()
 
 func _draw() -> void:
-#	draw instead of using a sprite
-	draw_circle(Vector2.ZERO, ball_radius, Color.WHITE)
-	draw_arc(Vector2.ZERO, ball_radius, 0.0, TAU, 32, Color.BLACK, 2.0)
-	draw_circle(Vector2.ZERO, ball_radius * 0.35, Color.BLACK)
+	var pixel := ball_radius * 2.0 / BALL_PIXELS.size()
+	var shadow := Color(0.025, 0.065, 0.12, 0.55)
+	draw_rect(Rect2(-pixel * 2.0, pixel * 1.5, pixel * 5.0, pixel * 3.0), shadow)
+	for y in range(BALL_PIXELS.size()):
+		var row: String = BALL_PIXELS[y]
+		for x in range(row.length()):
+			if row[x] == " ":
+				continue
+			var origin := Vector2(x, y) * pixel - Vector2.ONE * ball_radius
+			draw_rect(Rect2(origin, Vector2.ONE * pixel), BALL_COLORS[row[x]])
 
 func follow_player() -> void:
 	if player == null:
@@ -81,13 +98,6 @@ func handle_goal() -> void:
 
 	schedule_reset()
 
-func miss() -> void:
-	if not is_in_flight():
-		return
-
-	missed.emit()
-	schedule_reset()
-
 func reset_to_ready() -> void:
 	state = BallState.READY
 	velocity = Vector2.ZERO
@@ -104,12 +114,6 @@ func schedule_reset() -> void:
 	visible = false
 
 func is_ready() -> bool:
-	add_to_group("ball")
-
-	if not area_entered.is_connected(_on_area_entered):
-		area_entered.connect(_on_area_entered)
-
-	queue_redraw()
 	return state == BallState.READY and not reset_pending
 
 func is_in_flight() -> bool:

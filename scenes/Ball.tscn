@@ -6,7 +6,9 @@
 radius = 14.0
 
 [node name="Ball" type="Area2D" unique_id=170385954]
+z_index = 1
 script = ExtResource("1_d73vv")
+show_while_ready = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1422114117]
 shape = SubResource("CircleShape2D_ig1eg")
