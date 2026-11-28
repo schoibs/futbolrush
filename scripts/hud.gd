@@ -5,7 +5,8 @@ signal run_requested
 @onready var start_screen: Control = $Root/StartScreen
 @onready var menu_shade: ColorRect = $Root/MenuShade
 @onready var score_badge: PanelContainer = $Root/ScoreBadge
-@onready var score_label: Label = $Root/ScoreBadge/ScoreLabel
+@onready var score_label: Label = $Root/ScoreBadge/Stats/ScoreLabel
+@onready var time_label: Label = $Root/ScoreBadge/Stats/TimeLabel
 @onready var game_over_screen: Control = $Root/GameOverScreen
 @onready var final_score_label: Label = $Root/GameOverScreen/Panel/GameOverBox/FinalScoreLabel
 @onready var play_button: Button = $Root/StartScreen/Panel/MenuBox/PlayButton
@@ -41,7 +42,7 @@ func show_playing(score: int, goals: int) -> void:
 	score_badge.visible = true
 	game_over_screen.visible = false
 	set_score(score, goals)
-	set_next_streak(1)
+	set_elapsed_time(0)
 
 func show_game_over(final_score: int, goals: int, best_score: int = 0) -> void:
 	clear_goal_feedback()
@@ -61,6 +62,11 @@ func set_score(score: int, goals: int) -> void:
 		score_tween = create_tween()
 		score_tween.tween_property(score_label, "self_modulate", Color.WHITE, 0.55)
 
+func set_elapsed_time(elapsed_seconds: int) -> void:
+	var minutes := floori(elapsed_seconds / 60.0)
+	var seconds := elapsed_seconds % 60
+	time_label.text = "%02d:%02d" % [minutes, seconds]
+
 func play_impact_feedback() -> void:
 	impact_flash.visible = true
 	impact_flash.modulate.a = 0.32
@@ -69,21 +75,22 @@ func play_impact_feedback() -> void:
 	tween.tween_property(impact_flash, "modulate:a", 0.0, 0.18)
 	tween.finished.connect(func(): impact_flash.visible = false)
 
-func play_goal_feedback(points: int, streak: int, time_bonus: int, range_bonus: int) -> void:
+func play_goal_feedback(streak: int, time_bonus: int, range_bonus: int) -> void:
 	clear_goal_feedback()
 	goal_sound.play()
 	score_badge.pivot_offset = score_badge.size * 0.5
 	score_badge.scale = Vector2.ONE * 1.15
-	combo_label.text = "+%d · STREAK %d · TIME %d · RANGE %d" % [points, streak, time_bonus, range_bonus]
+	var breakdown := PackedStringArray(["STREAK +%d" % streak])
+	if time_bonus > 0:
+		breakdown.append("TIME +%d" % time_bonus)
+	if range_bonus > 0:
+		breakdown.append("RANGE +%d" % range_bonus)
+	combo_label.text = "  ".join(breakdown)
 	combo_label.visible = true
 	goal_tween = create_tween()
 	goal_tween.tween_property(score_badge, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	goal_tween.tween_interval(1.5)
-	goal_tween.tween_callback(set_next_streak.bind(streak + 1))
-
-func set_next_streak(streak: int) -> void:
-	combo_label.text = "NEXT STREAK  +%d" % streak
-	combo_label.visible = true
+	goal_tween.tween_callback(combo_label.hide)
 
 func clear_goal_feedback() -> void:
 	if goal_tween:

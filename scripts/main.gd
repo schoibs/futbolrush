@@ -76,7 +76,11 @@ func _process(delta: float) -> void:
 	if game_state != GameState.PLAYING:
 		return
 
+	var previous_seconds := floori(elapsed_time)
 	elapsed_time += delta
+	var elapsed_seconds := floori(elapsed_time)
+	if elapsed_seconds != previous_seconds:
+		hud.set_elapsed_time(elapsed_seconds)
 	update_goal_motion(delta)
 
 func enter_start_state() -> void:
@@ -270,10 +274,9 @@ func _on_goal_ball_entered(ball_area: Area2D) -> void:
 		if shot_distance >= threshold:
 			range_bonus += 1
 
-	var goal_points := combo + time_bonus + range_bonus
-	score += goal_points
+	score += combo + time_bonus + range_bonus
 	hud.set_score(score, goals)
-	hud.play_goal_feedback(goal_points, combo, time_bonus, range_bonus)
+	hud.play_goal_feedback(combo, time_bonus, range_bonus)
 	goal.play_goal_feedback()
 	ball.handle_goal()
 
@@ -282,7 +285,6 @@ func _on_shot_missed() -> void:
 		return
 	combo = 0
 	hud.clear_goal_feedback()
-	hud.set_next_streak(1)
 
 func _on_defender_hit_player() -> void:
 	enter_game_over_state()
