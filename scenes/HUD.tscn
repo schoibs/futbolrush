@@ -4,6 +4,7 @@
 [ext_resource type="FontFile" path="res://art/fonts/PressStart2P-Regular.ttf" id="2_pixel"]
 [ext_resource type="AudioStream" uid="uid://b5i43c2ar5tqs" path="res://art/audio/flute.wav" id="3_7hsmw"]
 [ext_resource type="AudioStream" uid="uid://byn4covxn1bsd" path="res://art/audio/collision.wav" id="4_nysna"]
+[ext_resource type="Texture2D" path="res://art/sprites/futbolrush_logo.png" id="5_logo"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 38.0
@@ -114,19 +115,13 @@ layout_mode = 2
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="TitleLabel" type="Label" parent="Root/StartScreen/Panel/MenuBox" unique_id=1195029077]
+[node name="Logo" type="TextureRect" parent="Root/StartScreen/Panel/MenuBox"]
+custom_minimum_size = Vector2(0, 230)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 1, 0.93, 1)
-theme_override_font_sizes/font_size = 48
-text = "FUTBOL"
-horizontal_alignment = 1
-
-[node name="RushLabel" type="Label" parent="Root/StartScreen/Panel/MenuBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.855, 0.49, 1)
-theme_override_font_sizes/font_size = 64
-text = "RUSH"
-horizontal_alignment = 1
+mouse_filter = 2
+texture = ExtResource("5_logo")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="BestScoreLabel" type="Label" parent="Root/StartScreen/Panel/MenuBox" unique_id=1743521048]
 layout_mode = 2
