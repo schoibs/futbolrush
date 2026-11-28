@@ -6,8 +6,8 @@ const AIM_PIXEL := 4.0
 const AIM_GOLD := Color("#ffda7d")
 
 @export var max_speed := 520.0
-@export var acceleration := 1800.0
-@export var friction := 2200.0
+@export var acceleration := 10.0
+@export var friction := 14.0
 @export var half_width := 28.0
 @export var half_height := 80.0
 
@@ -42,16 +42,21 @@ func _physics_process(delta: float) -> void:
 func update_movement(delta: float) -> void:
 	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
-	if direction != Vector2.ZERO:
-		velocity = velocity.move_toward(direction * max_speed, acceleration * delta)
-	else:
-		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
+	var response := acceleration if direction != Vector2.ZERO else friction
+	velocity = velocity.lerp(direction * max_speed, 1.0 - exp(-response * delta))
 
 	position += velocity * delta
 
 	var viewport_size := get_viewport_rect().size
-	position.x = clampf(position.x, half_width, viewport_size.x - half_width)
-	position.y = clampf(position.y, viewport_size.y * 0.5 + half_height, viewport_size.y - half_height)
+	var clamped_position := Vector2(
+		clampf(position.x, half_width, viewport_size.x - half_width),
+		clampf(position.y, viewport_size.y * 0.5 + half_height, viewport_size.y - half_height)
+	)
+	if position.x != clamped_position.x:
+		velocity.x = 0.0
+	if position.y != clamped_position.y:
+		velocity.y = 0.0
+	position = clamped_position
 
 func update_aim(delta: float) -> void:
 	current_aim_degrees += aim_sweep_direction * aim_sweep_speed * delta
