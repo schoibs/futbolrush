@@ -45,6 +45,7 @@ const LATE_DIFFICULTY_SECONDS := 45.0
 var game_state := GameState.START
 var player_start_position := Vector2.ZERO
 var score := 0
+var combo := 0
 var best_score := 0
 var elapsed_time := 0.0
 var goal_move_direction := 1.0
@@ -58,6 +59,7 @@ func _ready() -> void:
 	load_best_score()
 	
 	goal.ball_entered.connect(_on_goal_ball_entered)
+	ball.shot_missed.connect(_on_shot_missed)
 	player.shoot_requested.connect(_on_player_shoot_requested)
 
 	enter_start_state()
@@ -85,6 +87,8 @@ func enter_start_state() -> void:
 func start_run() -> void:
 	game_state = GameState.PLAYING
 	score = 0
+	combo = 0
+	goal.clear_goal_feedback()
 	elapsed_time = 0.0
 	clear_defenders()
 	reset_player()
@@ -104,6 +108,7 @@ func enter_game_over_state() -> void:
 		return
 
 	game_state = GameState.GAME_OVER
+	goal.clear_goal_feedback()
 	spawn_timer.stop()
 	player.set_physics_process(false)
 	player.set_aim_active(false)
@@ -241,8 +246,15 @@ func _on_goal_ball_entered(ball_area: Area2D) -> void:
 		return
 
 	score += 1
+	combo += 1
 	hud.set_score(score)
+	hud.play_goal_feedback(combo)
+	goal.play_goal_feedback()
 	ball.handle_goal()
+
+func _on_shot_missed() -> void:
+	combo = 0
+	hud.clear_goal_feedback()
 
 func _on_defender_hit_player() -> void:
 	enter_game_over_state()

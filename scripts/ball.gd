@@ -1,5 +1,7 @@
 extends Area2D
 
+signal shot_missed
+
 enum BallState { READY, IN_FLIGHT }
 
 const BALL_PIXELS := [
@@ -61,6 +63,7 @@ func _physics_process(delta: float) -> void:
 		global_position += velocity * delta
 
 		if is_offscreen():
+			shot_missed.emit()
 			schedule_reset()
 
 func _draw() -> void:

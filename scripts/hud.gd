@@ -13,16 +13,20 @@ signal run_requested
 @onready var impact_flash: ColorRect = $Root/ImpactFlash
 @onready var button_sound: AudioStreamPlayer = $ButtonSound
 @onready var collision_sound: AudioStreamPlayer = $CollisionSound
+@onready var goal_sound: AudioStreamPlayer = $GoalSound
+@onready var combo_label: Label = $Root/ComboLabel
 @onready var start_best_score_label: Label = $Root/StartScreen/Panel/MenuBox/BestScoreLabel
 @onready var game_over_best_score_label: Label = $Root/GameOverScreen/Panel/GameOverBox/GameOverBestScoreLabel
 
 var score_tween: Tween
+var goal_tween: Tween
 
 func _ready() -> void:
 	play_button.pressed.connect(_on_run_button_pressed)
 	restart_button.pressed.connect(_on_run_button_pressed)
 
 func show_start(best_score: int = 0) -> void:
+	clear_goal_feedback()
 	menu_shade.visible = true
 	start_screen.visible = true
 	score_badge.visible = false
@@ -31,6 +35,7 @@ func show_start(best_score: int = 0) -> void:
 	start_best_score_label.visible = best_score > 0
 
 func show_playing(score: int) -> void:
+	clear_goal_feedback()
 	menu_shade.visible = false
 	start_screen.visible = false
 	score_badge.visible = true
@@ -38,6 +43,7 @@ func show_playing(score: int) -> void:
 	set_score(score)
 
 func show_game_over(final_score: int, best_score: int = 0) -> void:
+	clear_goal_feedback()
 	menu_shade.visible = true
 	start_screen.visible = false
 	score_badge.visible = false
@@ -61,6 +67,24 @@ func play_impact_feedback() -> void:
 	var tween := create_tween()
 	tween.tween_property(impact_flash, "modulate:a", 0.0, 0.18)
 	tween.finished.connect(func(): impact_flash.visible = false)
+
+func play_goal_feedback(combo: int) -> void:
+	clear_goal_feedback()
+	goal_sound.play()
+	score_badge.pivot_offset = score_badge.size * 0.5
+	score_badge.scale = Vector2.ONE * 1.15
+	combo_label.text = "%d GOAL COMBO" % combo
+	combo_label.visible = combo >= 2
+	combo_label.modulate.a = 1.0
+	goal_tween = create_tween().set_parallel(true)
+	goal_tween.tween_property(score_badge, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	goal_tween.tween_property(combo_label, "modulate:a", 0.0, 0.35).set_delay(0.9)
+
+func clear_goal_feedback() -> void:
+	if goal_tween:
+		goal_tween.kill()
+	score_badge.scale = Vector2.ONE
+	combo_label.visible = false
 
 func _on_run_button_pressed() -> void:
 	if button_sound.stream != null:
