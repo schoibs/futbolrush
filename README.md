@@ -11,7 +11,7 @@ FutbolRush is a small portrait-oriented 2D football shooting game built with God
 
 - `A` or Left Arrow: move left
 - `D` or Right Arrow: move right
-- Enter: spacebar
+- Space: shoot
 - Click `Play` or `Restart` from the game menus
 
 ## Notes

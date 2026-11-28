@@ -19,6 +19,8 @@ enum GameState { START, PLAYING, GAME_OVER }
 @export var sprinter_defender_scene: PackedScene
 @export var sprinter_chance := 0.20
 @export var sprinter_speed_bonus := 120.0
+@export var tracker_defender_scene: PackedScene
+@export var tracker_chance := 0.20
 @export var goal_y := 45.0
 
 @export_group("Moving Goal")
@@ -125,6 +127,8 @@ func spawn_defender() -> void:
 	
 	if chosen_scene == sprinter_defender_scene:
 		defender.speed += sprinter_speed_bonus
+	elif chosen_scene == tracker_defender_scene:
+		defender.target = player
 	
 	var spawn_x := get_spawn_x()
 	defender.position = Vector2(spawn_x, defender_start_y)
@@ -166,8 +170,12 @@ func get_spawn_x() -> float:
 	return randf_range(min_x, max_x)
 
 func choose_defender_scene() -> PackedScene:
-	if elapsed_time >= MID_DIFFICULTY_SECONDS and sprinter_defender_scene != null and randf() < sprinter_chance:
-		return sprinter_defender_scene
+	if elapsed_time >= MID_DIFFICULTY_SECONDS:
+		var roll := randf()
+		if sprinter_defender_scene != null and roll < sprinter_chance:
+			return sprinter_defender_scene
+		if tracker_defender_scene != null and roll < sprinter_chance + tracker_chance:
+			return tracker_defender_scene
 
 	return defender_scene
 
