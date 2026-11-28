@@ -9,6 +9,7 @@ const AIM_GOLD := Color("#ffda7d")
 @export var acceleration := 1800.0
 @export var friction := 2200.0
 @export var half_width := 28.0
+@export var half_height := 80.0
 
 @export_group("Aim")
 @export var aim_min_degrees := -35.0
@@ -19,7 +20,7 @@ const AIM_GOLD := Color("#ffda7d")
 @onready var player_animation: AnimatedSprite2D = $PlayerAnimation
 @onready var aim_indicator: Node2D = $AimIndicator
 
-var velocity_x := 0.0
+var velocity := Vector2.ZERO
 var current_aim_degrees := 0.0
 var aim_sweep_direction := 1.0
 
@@ -39,18 +40,18 @@ func _physics_process(delta: float) -> void:
 	handle_shoot_input()
 	
 func update_movement(delta: float) -> void:
-	var direction := Input.get_axis("move_left", "move_right")
+	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
-	if direction != 0.0:
-		var target_speed := direction * max_speed
-		velocity_x = move_toward(velocity_x, target_speed, acceleration * delta)
+	if direction != Vector2.ZERO:
+		velocity = velocity.move_toward(direction * max_speed, acceleration * delta)
 	else:
-		velocity_x = move_toward(velocity_x, 0.0, friction * delta)
+		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
 
-	position.x += velocity_x * delta
+	position += velocity * delta
 
-	var viewport_width := get_viewport_rect().size.x
-	position.x = clampf(position.x, half_width, viewport_width - half_width)
+	var viewport_size := get_viewport_rect().size
+	position.x = clampf(position.x, half_width, viewport_size.x - half_width)
+	position.y = clampf(position.y, viewport_size.y * 0.5 + half_height, viewport_size.y - half_height)
 
 func update_aim(delta: float) -> void:
 	current_aim_degrees += aim_sweep_direction * aim_sweep_speed * delta

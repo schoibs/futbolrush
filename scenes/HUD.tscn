@@ -142,7 +142,7 @@ text = "PLAY"
 [node name="Controls" type="Label" parent="Root/StartScreen/Panel/MenuBox"]
 layout_mode = 2
 theme_override_constants/line_spacing = 8
-text = "A / D   MOVE
+text = "W / A / S / D   MOVE
 SPACE   SHOOT"
 horizontal_alignment = 1
 

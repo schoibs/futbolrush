@@ -115,6 +115,7 @@ func enter_game_over_state() -> void:
 
 func reset_player() -> void:
 	player.position = player_start_position
+	player.velocity = Vector2.ZERO
 
 func clear_defenders() -> void:
 	for defender in defender_container.get_children():
