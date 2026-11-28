@@ -34,25 +34,26 @@ func show_start(best_score: int = 0) -> void:
 	start_best_score_label.text = "BEST  %d" % best_score
 	start_best_score_label.visible = best_score > 0
 
-func show_playing(score: int) -> void:
+func show_playing(score: int, goals: int) -> void:
 	clear_goal_feedback()
 	menu_shade.visible = false
 	start_screen.visible = false
 	score_badge.visible = true
 	game_over_screen.visible = false
-	set_score(score)
+	set_score(score, goals)
+	set_next_multiplier(1)
 
-func show_game_over(final_score: int, best_score: int = 0) -> void:
+func show_game_over(final_score: int, goals: int, best_score: int = 0) -> void:
 	clear_goal_feedback()
 	menu_shade.visible = true
 	start_screen.visible = false
 	score_badge.visible = false
 	game_over_screen.visible = true
-	final_score_label.text = "%d GOAL%s" % [final_score, "" if final_score == 1 else "S"]
+	final_score_label.text = "%d POINT%s\n%d GOAL%s" % [final_score, "" if final_score == 1 else "S", goals, "" if goals == 1 else "S"]
 	game_over_best_score_label.text = "BEST  %d" % best_score
 
-func set_score(score: int) -> void:
-	score_label.text = "GOALS  %d" % score
+func set_score(score: int, goals: int) -> void:
+	score_label.text = "SCORE %d  GOALS %d" % [score, goals]
 	if score_tween:
 		score_tween.kill()
 	score_label.self_modulate = Color(1.0, 0.855, 0.49) if score > 0 else Color.WHITE
@@ -73,12 +74,13 @@ func play_goal_feedback(combo: int) -> void:
 	goal_sound.play()
 	score_badge.pivot_offset = score_badge.size * 0.5
 	score_badge.scale = Vector2.ONE * 1.15
-	combo_label.text = "%d GOAL COMBO" % combo
-	combo_label.visible = combo >= 2
-	combo_label.modulate.a = 1.0
+	set_next_multiplier(combo + 1)
 	goal_tween = create_tween().set_parallel(true)
 	goal_tween.tween_property(score_badge, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	goal_tween.tween_property(combo_label, "modulate:a", 0.0, 0.35).set_delay(0.9)
+
+func set_next_multiplier(multiplier: int) -> void:
+	combo_label.text = "NEXT GOAL  x%d" % multiplier
+	combo_label.visible = true
 
 func clear_goal_feedback() -> void:
 	if goal_tween:

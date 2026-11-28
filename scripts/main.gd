@@ -45,6 +45,7 @@ const LATE_DIFFICULTY_SECONDS := 45.0
 var game_state := GameState.START
 var player_start_position := Vector2.ZERO
 var score := 0
+var goals := 0
 var combo := 0
 var best_score := 0
 var elapsed_time := 0.0
@@ -74,6 +75,8 @@ func _process(delta: float) -> void:
 func enter_start_state() -> void:
 	game_state = GameState.START
 	score = 0
+	goals = 0
+	combo = 0
 	elapsed_time = 0.0
 	spawn_timer.stop()
 	clear_defenders()
@@ -87,6 +90,7 @@ func enter_start_state() -> void:
 func start_run() -> void:
 	game_state = GameState.PLAYING
 	score = 0
+	goals = 0
 	combo = 0
 	goal.clear_goal_feedback()
 	elapsed_time = 0.0
@@ -96,7 +100,7 @@ func start_run() -> void:
 	player.reset_aim()
 	player.set_aim_active(true)
 	player.set_physics_process(true)
-	hud.show_playing(score)
+	hud.show_playing(score, goals)
 	start_spawn_timer()
 
 func start_spawn_timer() -> void:
@@ -116,7 +120,7 @@ func enter_game_over_state() -> void:
 	hud.play_collision_feedback()
 	clear_defenders()
 	update_best_score()
-	hud.show_game_over(score, best_score)
+	hud.show_game_over(score, goals, best_score)
 
 func reset_player() -> void:
 	player.position = player_start_position
@@ -245,16 +249,19 @@ func _on_goal_ball_entered(ball_area: Area2D) -> void:
 	if ball_area != ball or not ball.is_in_flight():
 		return
 
-	score += 1
 	combo += 1
-	hud.set_score(score)
+	goals += 1
+	score += combo
+	hud.set_score(score, goals)
 	hud.play_goal_feedback(combo)
 	goal.play_goal_feedback()
 	ball.handle_goal()
 
 func _on_shot_missed() -> void:
+	if game_state != GameState.PLAYING:
+		return
 	combo = 0
-	hud.clear_goal_feedback()
+	hud.set_next_multiplier(1)
 
 func _on_defender_hit_player() -> void:
 	enter_game_over_state()
