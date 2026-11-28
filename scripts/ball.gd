@@ -35,6 +35,7 @@ const BALL_COLORS := {
 
 var state := BallState.READY
 var velocity := Vector2.ZERO
+var shot_origin := Vector2.ZERO
 var player: Node2D
 var reset_pending := false
 var reset_time_remaining := 0.0
@@ -84,16 +85,19 @@ func follow_player() -> void:
 
 	global_position = player.global_position + ready_offset
 
-func launch(direction: Vector2) -> void:
+func launch(direction: Vector2) -> bool:
 	if not is_ready():
-		return
+		return false
 
 	if direction == Vector2.ZERO:
-		return
+		return false
 
+	follow_player()
+	shot_origin = global_position
 	state = BallState.IN_FLIGHT
 	velocity = direction.normalized() * shot_speed
 	visible = true
+	return true
 
 func handle_goal() -> void:
 	if not is_in_flight():

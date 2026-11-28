@@ -41,7 +41,7 @@ func show_playing(score: int, goals: int) -> void:
 	score_badge.visible = true
 	game_over_screen.visible = false
 	set_score(score, goals)
-	set_next_multiplier(1)
+	set_next_streak(1)
 
 func show_game_over(final_score: int, goals: int, best_score: int = 0) -> void:
 	clear_goal_feedback()
@@ -69,17 +69,20 @@ func play_impact_feedback() -> void:
 	tween.tween_property(impact_flash, "modulate:a", 0.0, 0.18)
 	tween.finished.connect(func(): impact_flash.visible = false)
 
-func play_goal_feedback(combo: int) -> void:
+func play_goal_feedback(points: int, streak: int, time_bonus: int, range_bonus: int) -> void:
 	clear_goal_feedback()
 	goal_sound.play()
 	score_badge.pivot_offset = score_badge.size * 0.5
 	score_badge.scale = Vector2.ONE * 1.15
-	set_next_multiplier(combo + 1)
-	goal_tween = create_tween().set_parallel(true)
+	combo_label.text = "+%d · STREAK %d · TIME %d · RANGE %d" % [points, streak, time_bonus, range_bonus]
+	combo_label.visible = true
+	goal_tween = create_tween()
 	goal_tween.tween_property(score_badge, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	goal_tween.tween_interval(1.5)
+	goal_tween.tween_callback(set_next_streak.bind(streak + 1))
 
-func set_next_multiplier(multiplier: int) -> void:
-	combo_label.text = "NEXT GOAL  x%d" % multiplier
+func set_next_streak(streak: int) -> void:
+	combo_label.text = "NEXT STREAK  +%d" % streak
 	combo_label.visible = true
 
 func clear_goal_feedback() -> void:
