@@ -4,6 +4,9 @@ signal shot_missed
 
 enum BallState { READY, IN_FLIGHT }
 
+# Distance from the viewport edge to the painted sideline in pitch_pixel.png.
+const SIDELINE_INSET_RATIO := 5.0 / 180.0
+
 const BALL_PIXELS := [
 	"  ###  ",
 	" #..+# ",
@@ -23,6 +26,7 @@ const BALL_COLORS := {
 
 @export var ready_offset := Vector2(0.0, -52.0)
 @export var shot_speed := 900.0
+@export var max_flight_time := 2.0
 @export var offscreen_margin := 80.0
 @export var reset_delay := 0.25
 @export var ball_radius := 14.0
@@ -39,8 +43,10 @@ var state := BallState.READY
 var velocity := Vector2.ZERO
 var shot_origin := Vector2.ZERO
 var player: Node2D
+var flight_time_remaining := 0.0
 var reset_pending := false
 var reset_time_remaining := 0.0
+var sideline_bounce_used := false
 var last_bounced_defender_id := 0
 var bounce_cooldown_remaining := 0.0
 
@@ -64,11 +70,40 @@ func _physics_process(delta: float) -> void:
 	if state == BallState.READY:
 		follow_player()
 	elif state == BallState.IN_FLIGHT:
-		global_position += velocity * delta
-
-		if is_offscreen():
+		flight_time_remaining -= delta
+		if flight_time_remaining <= 0.0:
 			shot_missed.emit()
-			schedule_reset()
+			reset_to_ready()
+		else:
+			move_shot(delta)
+
+func move_shot(delta: float) -> void:
+	var viewport_size := get_viewport_rect().size
+	var sideline_inset := viewport_size.x * SIDELINE_INSET_RATIO
+	var radius := (hitbox.shape as CircleShape2D).radius
+	var next_position := global_position + velocity * delta
+
+	if not sideline_bounce_used and velocity.x != 0.0:
+		var wall_x := sideline_inset + radius
+		if velocity.x > 0.0:
+			wall_x = viewport_size.x - wall_x
+		var impact_time := maxf((wall_x - global_position.x) / velocity.x, 0.0)
+		var impact_y := global_position.y + velocity.y * impact_time
+		if impact_time <= delta and impact_y >= 0.0 and impact_y <= viewport_size.y:
+			velocity.x = -velocity.x
+			next_position.x = wall_x + velocity.x * (delta - impact_time)
+			sideline_bounce_used = true
+
+	global_position = next_position
+	var side_exit_inset := sideline_inset - radius if sideline_bounce_used else -offscreen_margin
+	if (
+		global_position.x < side_exit_inset
+		or global_position.x > viewport_size.x - side_exit_inset
+		or global_position.y < -offscreen_margin
+		or global_position.y > viewport_size.y + offscreen_margin
+	):
+		shot_missed.emit()
+		schedule_reset()
 
 func _draw() -> void:
 	var pixel := ball_radius * 2.0 / BALL_PIXELS.size()
@@ -99,6 +134,7 @@ func launch(direction: Vector2) -> bool:
 	shot_origin = global_position
 	state = BallState.IN_FLIGHT
 	velocity = direction.normalized() * shot_speed
+	flight_time_remaining = max_flight_time
 	visible = true
 	resolve_launch_overlaps()
 	return true
@@ -127,8 +163,10 @@ func handle_goal() -> void:
 func reset_to_ready() -> void:
 	state = BallState.READY
 	velocity = Vector2.ZERO
+	flight_time_remaining = 0.0
 	reset_pending = false
 	reset_time_remaining = 0.0
+	sideline_bounce_used = false
 	last_bounced_defender_id = 0
 	bounce_cooldown_remaining = 0.0
 	follow_player()
@@ -147,16 +185,6 @@ func is_ready() -> bool:
 func is_in_flight() -> bool:
 	return state == BallState.IN_FLIGHT and not reset_pending
 
-func is_offscreen() -> bool:
-	var viewport_size := get_viewport_rect().size
-
-	return (
-		global_position.x < -offscreen_margin
-		or global_position.x > viewport_size.x + offscreen_margin
-		or global_position.y < -offscreen_margin
-		or global_position.y > viewport_size.y + offscreen_margin
-	)
-	
 func update_bounce_cooldown(delta: float) -> void:
 	if bounce_cooldown_remaining <= 0.0:
 		return
