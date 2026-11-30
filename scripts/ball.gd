@@ -185,6 +185,9 @@ func is_ready() -> bool:
 func is_in_flight() -> bool:
 	return state == BallState.IN_FLIGHT and not reset_pending
 
+func has_bounced() -> bool:
+	return sideline_bounce_used or last_bounced_defender_id != 0
+
 func update_bounce_cooldown(delta: float) -> void:
 	if bounce_cooldown_remaining <= 0.0:
 		return

@@ -25,13 +25,13 @@ const AimIndicator := preload("res://scripts/aim_indicator.gd")
 @onready var button_sound: AudioStreamPlayer = $ButtonSound
 @onready var collision_sound: AudioStreamPlayer = $CollisionSound
 @onready var goal_sound: AudioStreamPlayer = $GoalSound
-@onready var combo_label: Label = $Root/ComboLabel
+@onready var shot_feedback_label: Label = $Root/ShotFeedbackLabel
 @onready var close_call_label: Label = $Root/CloseCallLabel
 @onready var start_best_score_label: Label = $Root/StartScreen/Panel/MenuBox/BestScoreLabel
 @onready var game_over_best_score_label: Label = $Root/GameOverScreen/Panel/GameOverBox/GameOverBestScoreLabel
 
 var score_tween: Tween
-var goal_tween: Tween
+var shot_feedback_tween: Tween
 var close_call_tween: Tween
 
 func _ready() -> void:
@@ -88,7 +88,7 @@ func _update_aim_preview() -> void:
 	aim_preview.set_sweep(range_degrees, sweep_speed)
 
 func show_start(best_score: int = 0) -> void:
-	clear_goal_feedback()
+	clear_shot_feedback()
 	clear_close_call_feedback()
 	menu_shade.visible = true
 	start_screen.visible = true
@@ -98,7 +98,7 @@ func show_start(best_score: int = 0) -> void:
 	start_best_score_label.visible = best_score > 0
 
 func show_playing(score: int, goals: int) -> void:
-	clear_goal_feedback()
+	clear_shot_feedback()
 	clear_close_call_feedback()
 	menu_shade.visible = false
 	start_screen.visible = false
@@ -108,7 +108,7 @@ func show_playing(score: int, goals: int) -> void:
 	set_elapsed_time(0)
 
 func show_game_over(final_score: int, goals: int, best_score: int = 0) -> void:
-	clear_goal_feedback()
+	clear_shot_feedback()
 	clear_close_call_feedback()
 	menu_shade.visible = true
 	start_screen.visible = false
@@ -139,8 +139,8 @@ func play_impact_feedback() -> void:
 	tween.tween_property(impact_flash, "modulate:a", 0.0, 0.18)
 	tween.finished.connect(func(): impact_flash.visible = false)
 
-func play_goal_feedback(streak: int, time_bonus: int, range_bonus: int) -> void:
-	clear_goal_feedback()
+func play_goal_feedback(streak: int, time_bonus: int, range_bonus: int, bounce_bonus: int) -> void:
+	clear_shot_feedback()
 	goal_sound.play()
 	score_badge.pivot_offset = score_badge.size * 0.5
 	score_badge.scale = Vector2.ONE * 1.15
@@ -149,18 +149,31 @@ func play_goal_feedback(streak: int, time_bonus: int, range_bonus: int) -> void:
 		breakdown.append("TIME +%d" % time_bonus)
 	if range_bonus > 0:
 		breakdown.append("RANGE +%d" % range_bonus)
-	combo_label.text = "  ".join(breakdown)
-	combo_label.visible = true
-	goal_tween = create_tween()
-	goal_tween.tween_property(score_badge, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	goal_tween.tween_interval(1.5)
-	goal_tween.tween_callback(combo_label.hide)
+	if bounce_bonus > 0:
+		breakdown.append("BOUNCE +%d" % bounce_bonus)
+	shot_feedback_tween = create_tween()
+	shot_feedback_tween.tween_property(score_badge, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	show_shot_feedback("  ".join(breakdown))
 
-func clear_goal_feedback() -> void:
-	if goal_tween:
-		goal_tween.kill()
+func play_miss_feedback(streak: int, penalty: int) -> void:
+	clear_shot_feedback()
+	if penalty <= 0:
+		return
+
+	shot_feedback_tween = create_tween()
+	show_shot_feedback("MISS STREAK %d  -%d" % [streak, penalty])
+
+func show_shot_feedback(message: String) -> void:
+	shot_feedback_label.text = message
+	shot_feedback_label.show()
+	shot_feedback_tween.tween_interval(1.5)
+	shot_feedback_tween.tween_callback(shot_feedback_label.hide)
+
+func clear_shot_feedback() -> void:
+	if shot_feedback_tween:
+		shot_feedback_tween.kill()
 	score_badge.scale = Vector2.ONE
-	combo_label.visible = false
+	shot_feedback_label.hide()
 
 func play_close_call_feedback() -> void:
 	clear_close_call_feedback()

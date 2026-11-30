@@ -56,12 +56,15 @@ const MID_DIFFICULTY_SECONDS := 20.0
 const LATE_DIFFICULTY_SECONDS := 60.0
 const TIME_BONUS_INTERVAL := 15.0
 const RANGE_BONUS_THRESHOLDS := [700.0, 850.0, 1000.0]
+const BOUNCE_GOAL_BONUS := 2
+const MAX_MISS_PENALTY := 2
 
 var game_state := GameState.START
 var player_start_position := Vector2.ZERO
 var score := 0
 var goals := 0
 var combo := 0
+var miss_streak := 0
 var best_score := 0
 var elapsed_time := 0.0
 var shot_elapsed_time := 0.0
@@ -99,6 +102,7 @@ func enter_start_state() -> void:
 	score = 0
 	goals = 0
 	combo = 0
+	miss_streak = 0
 	elapsed_time = 0.0
 	spawn_timer.stop()
 	clear_defenders()
@@ -114,6 +118,7 @@ func start_run() -> void:
 	score = 0
 	goals = 0
 	combo = 0
+	miss_streak = 0
 	goal.clear_goal_feedback()
 	elapsed_time = 0.0
 	clear_defenders()
@@ -288,6 +293,7 @@ func _on_goal_ball_entered(ball_area: Area2D) -> void:
 		return
 
 	combo += 1
+	miss_streak = 0
 	goals += 1
 	var time_bonus := floori(shot_elapsed_time / TIME_BONUS_INTERVAL)
 	var shot_distance := ball_area.global_position.distance_to(ball.shot_origin)
@@ -296,17 +302,25 @@ func _on_goal_ball_entered(ball_area: Area2D) -> void:
 		if shot_distance >= threshold:
 			range_bonus += 1
 
-	score += combo + time_bonus + range_bonus
+	var bounce_bonus := BOUNCE_GOAL_BONUS if ball.has_bounced() else 0
+	score += combo + time_bonus + range_bonus + bounce_bonus
 	hud.set_score(score, goals)
-	hud.play_goal_feedback(combo, time_bonus, range_bonus)
+	hud.play_goal_feedback(combo, time_bonus, range_bonus, bounce_bonus)
 	goal.play_goal_feedback()
 	ball.handle_goal()
 
 func _on_shot_missed() -> void:
 	if game_state != GameState.PLAYING:
 		return
+
 	combo = 0
-	hud.clear_goal_feedback()
+	miss_streak += 1
+	var streak_penalty := mini(miss_streak - 1, MAX_MISS_PENALTY)
+	var penalty := mini(score, streak_penalty)
+	score -= penalty
+	if penalty > 0:
+		hud.set_score(score, goals)
+	hud.play_miss_feedback(miss_streak, penalty)
 
 func _on_defender_hit_player() -> void:
 	enter_game_over_state()
