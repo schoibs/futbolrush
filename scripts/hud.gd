@@ -155,13 +155,10 @@ func play_goal_feedback(streak: int, time_bonus: int, range_bonus: int, bounce_b
 	shot_feedback_tween.tween_property(score_badge, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	show_shot_feedback("  ".join(breakdown))
 
-func play_miss_feedback(streak: int, penalty: int) -> void:
+func play_miss_feedback() -> void:
 	clear_shot_feedback()
-	if penalty <= 0:
-		return
-
 	shot_feedback_tween = create_tween()
-	show_shot_feedback("MISS STREAK %d  -%d" % [streak, penalty])
+	show_shot_feedback("MISS -1")
 
 func show_shot_feedback(message: String) -> void:
 	shot_feedback_label.text = message
