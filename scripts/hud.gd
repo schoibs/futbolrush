@@ -1,8 +1,18 @@
 extends CanvasLayer
 
 signal run_requested
+signal aim_settings_confirmed(range_degrees: float, sweep_speed: float)
+
+const AimIndicator := preload("res://scripts/aim_indicator.gd")
 
 @onready var start_screen: Control = $Root/StartScreen
+@onready var settings_screen: Control = $Root/SettingsScreen
+@onready var settings_button: Button = %SettingsButton
+@onready var aim_preview: AimIndicator = %AimPreview
+@onready var aim_range_label: Label = %AimRangeLabel
+@onready var aim_range_slider: HSlider = %AimRangeSlider
+@onready var sweep_speed_label: Label = %SweepSpeedLabel
+@onready var sweep_speed_slider: HSlider = %SweepSpeedSlider
 @onready var menu_shade: ColorRect = $Root/MenuShade
 @onready var score_badge: PanelContainer = $Root/ScoreBadge
 @onready var score_label: Label = $Root/ScoreBadge/Stats/ScoreLabel
@@ -27,6 +37,55 @@ var close_call_tween: Tween
 func _ready() -> void:
 	play_button.pressed.connect(_on_run_button_pressed)
 	restart_button.pressed.connect(_on_run_button_pressed)
+	settings_button.pressed.connect(_show_aim_settings)
+	%SettingsDoneButton.pressed.connect(_confirm_aim_settings)
+	%ResetAimButton.pressed.connect(_reset_aim_settings)
+	aim_range_slider.value_changed.connect(_on_aim_slider_changed)
+	sweep_speed_slider.value_changed.connect(_on_aim_slider_changed)
+	_reset_aim_settings()
+	set_physics_process(false)
+
+func _physics_process(delta: float) -> void:
+	aim_preview.advance(delta)
+
+func set_aim_settings(range_degrees: float, sweep_speed: float) -> void:
+	aim_range_slider.set_value_no_signal(range_degrees)
+	sweep_speed_slider.set_value_no_signal(sweep_speed)
+	_update_aim_preview()
+
+func get_aim_range() -> float:
+	return aim_range_slider.value
+
+func get_sweep_speed() -> float:
+	return sweep_speed_slider.value
+
+func _show_aim_settings() -> void:
+	start_screen.hide()
+	aim_preview.reset()
+	settings_screen.show()
+	set_physics_process(true)
+	aim_range_slider.grab_focus()
+
+func _confirm_aim_settings() -> void:
+	aim_settings_confirmed.emit(get_aim_range(), get_sweep_speed())
+	set_physics_process(false)
+	settings_screen.hide()
+	start_screen.show()
+	settings_button.grab_focus()
+
+func _reset_aim_settings() -> void:
+	set_aim_settings(AimIndicator.DEFAULT_RANGE_DEGREES, AimIndicator.DEFAULT_SWEEP_SPEED)
+	aim_preview.reset()
+
+func _on_aim_slider_changed(_value: float) -> void:
+	_update_aim_preview()
+
+func _update_aim_preview() -> void:
+	var range_degrees := get_aim_range()
+	var sweep_speed := get_sweep_speed()
+	aim_range_label.text = "AIM RANGE  ±%d°" % range_degrees
+	sweep_speed_label.text = "SWEEP SPEED  %d°/S" % sweep_speed
+	aim_preview.set_sweep(range_degrees, sweep_speed)
 
 func show_start(best_score: int = 0) -> void:
 	clear_goal_feedback()

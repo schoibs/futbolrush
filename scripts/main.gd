@@ -2,6 +2,8 @@ extends Node2D
 
 enum GameState { START, PLAYING, GAME_OVER }
 
+const AimIndicator := preload("res://scripts/aim_indicator.gd")
+
 @export_group("Difficulty")
 @export var intro_spawn_interval := 1.20
 @export var mid_spawn_interval := 0.85
@@ -45,8 +47,11 @@ enum GameState { START, PLAYING, GAME_OVER }
 
 #user:// is Godot's writable local data path for the current user
 const SAVE_PATH := "user://futbolrush.cfg"
-const SAVE_SECTION := "scores"
+const SAVE_SCORE_SECTION := "scores"
 const SAVE_BEST_SCORE := "best_score"
+const SAVE_AIM_SECTION := "aim"
+const SAVE_AIM_RANGE := "range_degrees"
+const SAVE_SWEEP_SPEED := "sweep_speed"
 const MID_DIFFICULTY_SECONDS := 20.0
 const LATE_DIFFICULTY_SECONDS := 60.0
 const TIME_BONUS_INTERVAL := 15.0
@@ -61,6 +66,7 @@ var best_score := 0
 var elapsed_time := 0.0
 var shot_elapsed_time := 0.0
 var goal_move_direction := 1.0
+var save_config := ConfigFile.new()
 
 func _ready() -> void:
 	randomize()
@@ -68,11 +74,12 @@ func _ready() -> void:
 	ball.setup(player)
 	
 	position_goal()
-	load_best_score()
+	load_save_data()
 	
 	goal.ball_entered.connect(_on_goal_ball_entered)
 	ball.shot_missed.connect(_on_shot_missed)
 	player.shoot_requested.connect(_on_player_shoot_requested)
+	hud.aim_settings_confirmed.connect(_on_aim_settings_confirmed)
 
 	enter_start_state()
 
@@ -112,6 +119,7 @@ func start_run() -> void:
 	clear_defenders()
 	reset_player()
 	ball.reset_to_ready()
+	player.set_aim_settings(hud.get_aim_range(), hud.get_sweep_speed())
 	player.reset_aim()
 	player.set_aim_active(true)
 	player.set_physics_process(true)
@@ -217,30 +225,32 @@ func choose_defender_scene() -> PackedScene:
 
 	return defender_scene
 
-func load_best_score() -> void:
-	var config := ConfigFile.new()
-	var err := config.load(SAVE_PATH)
+func load_save_data() -> void:
+	if save_config.load(SAVE_PATH) != OK:
+		return
+	best_score = int(save_config.get_value(SAVE_SCORE_SECTION, SAVE_BEST_SCORE, 0))
+	hud.set_aim_settings(
+		float(save_config.get_value(SAVE_AIM_SECTION, SAVE_AIM_RANGE, AimIndicator.DEFAULT_RANGE_DEGREES)),
+		float(save_config.get_value(SAVE_AIM_SECTION, SAVE_SWEEP_SPEED, AimIndicator.DEFAULT_SWEEP_SPEED))
+	)
 
-	if err == OK:
-		best_score = int(config.get_value(SAVE_SECTION, SAVE_BEST_SCORE, 0))
-	else:
-		best_score = 0
-
-func save_best_score() -> void:
-#	Save best score locally
-	var config := ConfigFile.new()
-	config.set_value(SAVE_SECTION, SAVE_BEST_SCORE, best_score)
-
-	var err := config.save(SAVE_PATH)
+func save_game_data() -> void:
+	var err := save_config.save(SAVE_PATH)
 	if err != OK:
-		push_warning("Could not save best score: %s" % err)
+		push_warning("Could not save game data: %s" % err)
+
+func _on_aim_settings_confirmed(range_degrees: float, sweep_speed: float) -> void:
+	save_config.set_value(SAVE_AIM_SECTION, SAVE_AIM_RANGE, range_degrees)
+	save_config.set_value(SAVE_AIM_SECTION, SAVE_SWEEP_SPEED, sweep_speed)
+	save_game_data()
 
 func update_best_score() -> void:
 	if score <= best_score:
 		return
 
 	best_score = score
-	save_best_score()
+	save_config.set_value(SAVE_SCORE_SECTION, SAVE_BEST_SCORE, best_score)
+	save_game_data()
 
 func position_goal() -> void:
 #	always keep the goal centered

@@ -2,8 +2,7 @@ extends Area2D
 
 signal shoot_requested(direction: Vector2)
 
-const AIM_PIXEL := 4.0
-const AIM_GOLD := Color("#ffda7d")
+const AimIndicator := preload("res://scripts/aim_indicator.gd")
 
 @export var max_speed := 520.0
 @export var acceleration := 10.0
@@ -11,18 +10,10 @@ const AIM_GOLD := Color("#ffda7d")
 @export var half_width := 28.0
 @export var half_height := 80.0
 
-@export_group("Aim")
-@export var aim_min_degrees := -35.0
-@export var aim_max_degrees := 35.0
-@export var aim_sweep_speed := 110.0
-@export var aim_length := 95.0
-
 @onready var player_animation: AnimatedSprite2D = $PlayerAnimation
-@onready var aim_indicator: Node2D = $AimIndicator
+@onready var aim_indicator: AimIndicator = $AimIndicator
 
 var velocity := Vector2.ZERO
-var current_aim_degrees := 0.0
-var aim_sweep_direction := 1.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -30,13 +21,12 @@ func _ready() -> void:
 	if player_animation.sprite_frames != null and player_animation.sprite_frames.has_animation("dribble"):
 		player_animation.play("dribble")
 
-	aim_indicator.draw.connect(_draw_aim_indicator)
 	reset_aim()
 	set_aim_active(false)
 
 func _physics_process(delta: float) -> void:
 	update_movement(delta)
-	update_aim(delta)
+	aim_indicator.advance(delta)
 	handle_shoot_input()
 	
 func update_movement(delta: float) -> void:
@@ -58,47 +48,15 @@ func update_movement(delta: float) -> void:
 		velocity.y = 0.0
 	position = clamped_position
 
-func update_aim(delta: float) -> void:
-	current_aim_degrees += aim_sweep_direction * aim_sweep_speed * delta
+func set_aim_settings(range_degrees: float, sweep_speed: float) -> void:
+	aim_indicator.set_sweep(range_degrees, sweep_speed)
 
-	if current_aim_degrees >= aim_max_degrees:
-		current_aim_degrees = aim_max_degrees
-		aim_sweep_direction = -1.0
-	elif current_aim_degrees <= aim_min_degrees:
-		current_aim_degrees = aim_min_degrees
-		aim_sweep_direction = 1.0
-
-	update_aim_visual()
-	
-func update_aim_visual() -> void:
-	aim_indicator.queue_redraw()
-
-func _draw_aim_indicator() -> void:
-	var pixel_size := Vector2.ONE * AIM_PIXEL
-	var direction := get_aim_direction()
-	for step in range(1, 6):
-		var point := (direction * aim_length * step / 7.0).snapped(pixel_size)
-		aim_indicator.draw_rect(Rect2(point, pixel_size), AIM_GOLD)
-
-	var tip := direction * aim_length
-	var across := direction.orthogonal()
-	for row in range(3):
-		for column in range(-row, row + 1):
-			var point := (tip - direction * row * AIM_PIXEL + across * column * AIM_PIXEL).snapped(pixel_size)
-			aim_indicator.draw_rect(Rect2(point, pixel_size), AIM_GOLD)
-	
-func get_aim_direction() -> Vector2:
-	var radians := deg_to_rad(current_aim_degrees)
-	return Vector2(sin(radians), -cos(radians)).normalized()
-	
 func handle_shoot_input() -> void:
 	if Input.is_action_just_pressed("shoot"):
-		shoot_requested.emit(get_aim_direction())
+		shoot_requested.emit(aim_indicator.get_aim_direction())
 
 func reset_aim() -> void:
-	current_aim_degrees = 0.0
-	aim_sweep_direction = 1.0
-	update_aim_visual()
+	aim_indicator.reset()
 
 func set_aim_active(active: bool) -> void:
 	aim_indicator.visible = active

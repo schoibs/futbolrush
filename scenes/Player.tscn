@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://c7fjh6oak4at8" path="res://scripts/player.gd" id="1_3vyb7"]
 [ext_resource type="Texture2D" path="res://art/sprites/player_pixel.png" id="2_dribble"]
 [ext_resource type="Texture2D" path="res://art/sprites/shadow_pixel.png" id="4_shadow"]
+[ext_resource type="Script" path="res://scripts/aim_indicator.gd" id="5_aim"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_p0vlq"]
 size = Vector2(48, 64)
@@ -48,3 +49,4 @@ animation = &"dribble"
 
 [node name="AimIndicator" type="Node2D" parent="." unique_id=203279983]
 position = Vector2(0, -58)
+script = ExtResource("5_aim")

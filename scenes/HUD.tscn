@@ -6,6 +6,7 @@
 [ext_resource type="AudioStream" uid="uid://byn4covxn1bsd" path="res://art/audio/collision.wav" id="4_nysna"]
 [ext_resource type="Texture2D" path="res://art/sprites/futbolrush_logo.png" id="5_logo"]
 [ext_resource type="AudioStream" path="res://art/audio/goal.wav" id="6_goal"]
+[ext_resource type="Script" path="res://scripts/aim_indicator.gd" id="7_aim"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 content_margin_left = 38.0
@@ -59,6 +60,21 @@ border_width_right = 2
 border_width_bottom = 3
 border_color = Color(0.31, 0.55, 0.49, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_track"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.22, 0.35, 0.37, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_fill"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.72, 0.56, 0.31, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_slider_focus"]
+content_margin_top = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(1, 0.855, 0.49, 1)
+
 [sub_resource type="Theme" id="Theme_arcade"]
 Button/colors/font_color = Color(0.065, 0.13, 0.11, 1)
 Button/colors/font_focus_color = Color(0.065, 0.13, 0.11, 1)
@@ -70,6 +86,9 @@ Button/styles/focus = SubResource("StyleBoxFlat_focus")
 Button/styles/hover = SubResource("StyleBoxFlat_hover")
 Button/styles/normal = SubResource("StyleBoxFlat_button")
 Button/styles/pressed = SubResource("StyleBoxFlat_pressed")
+HSlider/styles/grabber_area = SubResource("StyleBoxFlat_slider_fill")
+HSlider/styles/grabber_area_highlight = SubResource("StyleBoxFlat_slider_focus")
+HSlider/styles/slider = SubResource("StyleBoxFlat_slider_track")
 Label/colors/font_color = Color(0.79, 0.87, 0.84, 1)
 Label/font_sizes/font_size = 16
 Label/fonts/font = ExtResource("2_pixel")
@@ -135,12 +154,111 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "PLAY"
 
+[node name="SettingsButton" type="Button" parent="Root/StartScreen/Panel/MenuBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "SETTINGS"
+
 [node name="Controls" type="Label" parent="Root/StartScreen/Panel/MenuBox"]
 layout_mode = 2
 theme_override_constants/line_spacing = 8
 text = "W / A / S / D   MOVE
 SPACE   SHOOT"
 horizontal_alignment = 1
+
+[node name="SettingsScreen" type="CenterContainer" parent="Root"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -88.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Root/SettingsScreen"]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+
+[node name="SettingsBox" type="VBoxContainer" parent="Root/SettingsScreen/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Heading" type="Label" parent="Root/SettingsScreen/Panel/SettingsBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 1, 0.93, 1)
+theme_override_font_sizes/font_size = 28
+text = "AIM SETTINGS"
+horizontal_alignment = 1
+
+[node name="Preview" type="PanelContainer" parent="Root/SettingsScreen/Panel/SettingsBox"]
+custom_minimum_size = Vector2(0, 128)
+theme_type_variation = &"ScoreBadge"
+layout_mode = 2
+
+[node name="PreviewArea" type="Control" parent="Root/SettingsScreen/Panel/SettingsBox/Preview"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="PreviewOrigin" type="Control" parent="Root/SettingsScreen/Panel/SettingsBox/Preview/PreviewArea"]
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -14.0
+offset_bottom = -14.0
+mouse_filter = 2
+
+[node name="AimPreview" type="Node2D" parent="Root/SettingsScreen/Panel/SettingsBox/Preview/PreviewArea/PreviewOrigin"]
+unique_name_in_owner = true
+script = ExtResource("7_aim")
+
+[node name="AimRangeLabel" type="Label" parent="Root/SettingsScreen/Panel/SettingsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="AimRangeSlider" type="HSlider" parent="Root/SettingsScreen/Panel/SettingsBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+min_value = 25.0
+max_value = 45.0
+accessibility_name = "Aim Range"
+
+[node name="SweepSpeedLabel" type="Label" parent="Root/SettingsScreen/Panel/SettingsBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SweepSpeedSlider" type="HSlider" parent="Root/SettingsScreen/Panel/SettingsBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+min_value = 60.0
+max_value = 160.0
+step = 5.0
+accessibility_name = "Sweep Speed"
+
+[node name="Actions" type="HBoxContainer" parent="Root/SettingsScreen/Panel/SettingsBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ResetAimButton" type="Button" parent="Root/SettingsScreen/Panel/SettingsBox/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text = "RESET TO DEFAULTS"
+
+[node name="SettingsDoneButton" type="Button" parent="Root/SettingsScreen/Panel/SettingsBox/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(116, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "DONE"
 
 [node name="ScoreBadge" type="PanelContainer" parent="Root"]
 visible = false
