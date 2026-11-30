@@ -5,10 +5,10 @@ enum GameState { START, PLAYING, GAME_OVER }
 @export_group("Difficulty")
 @export var intro_spawn_interval := 1.20
 @export var mid_spawn_interval := 0.85
-@export var late_spawn_interval := 0.55
+@export var late_spawn_interval := 0.70
 @export var intro_speed_range := Vector2(260.0, 320.0)
 @export var mid_speed_range := Vector2(330.0, 430.0)
-@export var late_speed_range := Vector2(430.0, 560.0)
+@export var late_speed_range := Vector2(430.0, 500.0)
 @export var intro_grace_seconds := 10.0
 @export var safe_intro_gap := 140.0
 
@@ -17,12 +17,15 @@ enum GameState { START, PLAYING, GAME_OVER }
 @export var defender_start_y := -50.0
 
 @export var sprinter_defender_scene: PackedScene
-@export var sprinter_chance := 0.20
+@export var mid_sprinter_chance := 0.10
+@export var late_sprinter_chance := 0.20
 @export var sprinter_speed_bonus := 120.0
 @export var tracker_defender_scene: PackedScene
-@export var tracker_chance := 0.20
+@export var mid_tracker_chance := 0.10
+@export var late_tracker_chance := 0.20
 @export var heavy_defender_scene: PackedScene
-@export var heavy_chance := 0.15
+@export var mid_heavy_chance := 0.25
+@export var late_heavy_chance := 0.15
 @export var heavy_speed_multiplier := 0.65
 @export var heavy_half_width := 55.0
 @export var goal_y := 45.0
@@ -44,7 +47,7 @@ const SAVE_PATH := "user://futbolrush.cfg"
 const SAVE_SECTION := "scores"
 const SAVE_BEST_SCORE := "best_score"
 const MID_DIFFICULTY_SECONDS := 20.0
-const LATE_DIFFICULTY_SECONDS := 45.0
+const LATE_DIFFICULTY_SECONDS := 60.0
 const TIME_BONUS_INTERVAL := 15.0
 const RANGE_BONUS_THRESHOLDS := [700.0, 850.0, 1000.0]
 
@@ -194,14 +197,20 @@ func get_spawn_x(half_width: float) -> float:
 	return randf_range(min_x, max_x)
 
 func choose_defender_scene() -> PackedScene:
-	if elapsed_time >= MID_DIFFICULTY_SECONDS:
-		var roll := randf()
-		if sprinter_defender_scene != null and roll < sprinter_chance:
-			return sprinter_defender_scene
-		if tracker_defender_scene != null and roll < sprinter_chance + tracker_chance:
-			return tracker_defender_scene
-		if heavy_defender_scene != null and roll < sprinter_chance + tracker_chance + heavy_chance:
-			return heavy_defender_scene
+	if elapsed_time < MID_DIFFICULTY_SECONDS:
+		return defender_scene
+
+	var is_late_game := elapsed_time >= LATE_DIFFICULTY_SECONDS
+	var sprinter_chance := late_sprinter_chance if is_late_game else mid_sprinter_chance
+	var tracker_chance := late_tracker_chance if is_late_game else mid_tracker_chance
+	var heavy_chance := late_heavy_chance if is_late_game else mid_heavy_chance
+	var roll := randf()
+	if sprinter_defender_scene != null and roll < sprinter_chance:
+		return sprinter_defender_scene
+	if tracker_defender_scene != null and roll < sprinter_chance + tracker_chance:
+		return tracker_defender_scene
+	if heavy_defender_scene != null and roll < sprinter_chance + tracker_chance + heavy_chance:
+		return heavy_defender_scene
 
 	return defender_scene
 
