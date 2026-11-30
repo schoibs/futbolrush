@@ -16,11 +16,13 @@ signal run_requested
 @onready var collision_sound: AudioStreamPlayer = $CollisionSound
 @onready var goal_sound: AudioStreamPlayer = $GoalSound
 @onready var combo_label: Label = $Root/ComboLabel
+@onready var close_call_label: Label = $Root/CloseCallLabel
 @onready var start_best_score_label: Label = $Root/StartScreen/Panel/MenuBox/BestScoreLabel
 @onready var game_over_best_score_label: Label = $Root/GameOverScreen/Panel/GameOverBox/GameOverBestScoreLabel
 
 var score_tween: Tween
 var goal_tween: Tween
+var close_call_tween: Tween
 
 func _ready() -> void:
 	play_button.pressed.connect(_on_run_button_pressed)
@@ -28,6 +30,7 @@ func _ready() -> void:
 
 func show_start(best_score: int = 0) -> void:
 	clear_goal_feedback()
+	clear_close_call_feedback()
 	menu_shade.visible = true
 	start_screen.visible = true
 	score_badge.visible = false
@@ -37,6 +40,7 @@ func show_start(best_score: int = 0) -> void:
 
 func show_playing(score: int, goals: int) -> void:
 	clear_goal_feedback()
+	clear_close_call_feedback()
 	menu_shade.visible = false
 	start_screen.visible = false
 	score_badge.visible = true
@@ -46,6 +50,7 @@ func show_playing(score: int, goals: int) -> void:
 
 func show_game_over(final_score: int, goals: int, best_score: int = 0) -> void:
 	clear_goal_feedback()
+	clear_close_call_feedback()
 	menu_shade.visible = true
 	start_screen.visible = false
 	score_badge.visible = false
@@ -97,6 +102,20 @@ func clear_goal_feedback() -> void:
 		goal_tween.kill()
 	score_badge.scale = Vector2.ONE
 	combo_label.visible = false
+
+func play_close_call_feedback() -> void:
+	clear_close_call_feedback()
+	close_call_label.modulate.a = 1.0
+	close_call_label.show()
+	close_call_tween = create_tween()
+	close_call_tween.tween_interval(0.55)
+	close_call_tween.tween_property(close_call_label, "modulate:a", 0.0, 0.20)
+	close_call_tween.tween_callback(close_call_label.hide)
+
+func clear_close_call_feedback() -> void:
+	if close_call_tween:
+		close_call_tween.kill()
+	close_call_label.hide()
 
 func _on_run_button_pressed() -> void:
 	if button_sound.stream != null:

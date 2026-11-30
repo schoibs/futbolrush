@@ -39,6 +39,7 @@ enum GameState { START, PLAYING, GAME_OVER }
 @onready var defender_container: Node2D = $DefenderContainer
 @onready var spawn_timer: Timer = $SpawnTimer
 @onready var player = $Player
+@onready var player_hitbox: CollisionShape2D = $Player/CollisionShape2D
 @onready var hud = $HUD
 @onready var ball = $Ball
 
@@ -148,6 +149,7 @@ func spawn_defender() -> void:
 	var chosen_scene := choose_defender_scene()
 	var defender = chosen_scene.instantiate()
 	defender.speed = get_current_defender_speed()
+	defender.player_hitbox = player_hitbox
 	
 	if chosen_scene == sprinter_defender_scene:
 		defender.speed += sprinter_speed_bonus
@@ -161,6 +163,7 @@ func spawn_defender() -> void:
 	defender.position = Vector2(spawn_x, defender_start_y)
 
 	defender.hit_player.connect(_on_defender_hit_player)
+	defender.close_call.connect(_on_defender_close_call)
 	defender_container.add_child(defender)
 
 func get_current_spawn_interval() -> float:
@@ -297,6 +300,14 @@ func _on_shot_missed() -> void:
 
 func _on_defender_hit_player() -> void:
 	enter_game_over_state()
+
+func _on_defender_close_call() -> void:
+	if game_state != GameState.PLAYING:
+		return
+
+	score += 1
+	hud.set_score(score, goals)
+	hud.play_close_call_feedback()
 
 func _on_player_shoot_requested(direction: Vector2) -> void:
 	if game_state != GameState.PLAYING:
