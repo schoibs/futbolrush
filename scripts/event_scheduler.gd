@@ -2,11 +2,9 @@ extends RefCounted
 
 const MatchEvent := preload("res://scripts/match_event.gd")
 
-const FIRST_ROLL_SECONDS := 12.0
-const FIRST_DEADLINE_SECONDS := 30.0
-const COOLDOWN_SECONDS := 10.0
-const REPEAT_DEADLINE_SECONDS := 28.0
-const ROLL_CHANCE := 0.12
+const FIRST_WARNING_SECONDS := 20.0
+const MIN_EVENT_GAP_SECONDS := 12.0
+const MAX_EVENT_GAP_SECONDS := 18.0
 const WARNING_DURATION := 1.0
 
 enum Phase { WAITING, WARNING, ACTIVE }
@@ -19,9 +17,7 @@ var _bag: Array[MatchEvent] = []
 var _current_event: MatchEvent
 var _last_event: MatchEvent
 var _phase := Phase.WAITING
-var _phase_ends_at := 0.0
-var _next_roll_at := FIRST_ROLL_SECONDS
-var _deadline := FIRST_DEADLINE_SECONDS
+var _next_transition_at := FIRST_WARNING_SECONDS
 
 func _init(events: Array[MatchEvent]) -> void:
 	for event in events:
@@ -35,43 +31,32 @@ func reset() -> void:
 	_current_event = null
 	_last_event = null
 	_phase = Phase.WAITING
-	_phase_ends_at = 0.0
-	_next_roll_at = FIRST_ROLL_SECONDS
-	_deadline = FIRST_DEADLINE_SECONDS
+	_next_transition_at = FIRST_WARNING_SECONDS
 
 func advance(elapsed_time: float) -> void:
 	match _phase:
 		Phase.WAITING:
-			_check_warning(elapsed_time)
+			if not _events.is_empty() and elapsed_time >= _next_transition_at:
+				_current_event = _draw_event()
+				_phase = Phase.WARNING
+				_next_transition_at = elapsed_time + WARNING_DURATION
+				_current_event.announce()
 		Phase.WARNING:
-			if elapsed_time >= _phase_ends_at:
+			if elapsed_time >= _next_transition_at:
 				_phase = Phase.ACTIVE
-				_phase_ends_at = elapsed_time + _current_event.duration
+				_next_transition_at = elapsed_time + _current_event.duration
 				_current_event.activate()
 				_current_event.show_countdown(ceili(_current_event.duration))
 		Phase.ACTIVE:
-			var remaining := _phase_ends_at - elapsed_time
+			var remaining := _next_transition_at - elapsed_time
 			if remaining > 0.0:
 				_current_event.show_countdown(ceili(remaining))
 			else:
 				_current_event.finish()
 				_current_event = null
 				_phase = Phase.WAITING
-				_next_roll_at = elapsed_time + COOLDOWN_SECONDS
-				_deadline = elapsed_time + REPEAT_DEADLINE_SECONDS
-
-func _check_warning(elapsed_time: float) -> void:
-	if _events.is_empty():
-		return
-
-	while _next_roll_at <= elapsed_time:
-		if _next_roll_at >= _deadline or timing_rng.randf() < ROLL_CHANCE:
-			_current_event = _draw_event()
-			_phase = Phase.WARNING
-			_phase_ends_at = elapsed_time + WARNING_DURATION
-			_current_event.announce()
-			return
-		_next_roll_at += 1.0
+				var gap := timing_rng.randf_range(MIN_EVENT_GAP_SECONDS, MAX_EVENT_GAP_SECONDS)
+				_next_transition_at = elapsed_time + gap
 
 func _draw_event() -> MatchEvent:
 	if _bag.is_empty():

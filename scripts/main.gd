@@ -75,6 +75,7 @@ var elapsed_time := 0.0
 var shot_elapsed_time := 0.0
 var goal_move_direction := 1.0
 var play_speed_scale := 1.0
+var wind_acceleration := 0.0
 var save_config := ConfigFile.new()
 
 func _ready() -> void:
@@ -152,6 +153,9 @@ func set_play_speed_scale(speed_scale: float) -> void:
 	player.set_play_speed_scale(speed_scale)
 	for defender in defender_container.get_children():
 		defender.set_play_speed_scale(speed_scale)
+
+func set_wind_acceleration(acceleration: float) -> void:
+	wind_acceleration = acceleration
 
 func enter_game_over_state() -> void:
 	if game_state == GameState.GAME_OVER:
@@ -359,5 +363,5 @@ func _on_player_shoot_requested(direction: Vector2) -> void:
 	if game_state != GameState.PLAYING:
 		return
 
-	if ball.launch(direction, play_speed_scale):
+	if ball.launch(direction, play_speed_scale, wind_acceleration):
 		shot_elapsed_time = elapsed_time

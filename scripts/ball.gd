@@ -6,6 +6,7 @@ enum BallState { READY, IN_FLIGHT }
 
 # Distance from the viewport edge to the painted sideline in pitch_pixel.png.
 const SIDELINE_INSET_RATIO := 5.0 / 180.0
+const WIND_LAUNCH_BOOST_SECONDS := 0.4
 const TRAIL_LENGTH := 6
 const TRAIL_COLOR := Color("#b8edff")
 
@@ -47,6 +48,7 @@ var shot_origin := Vector2.ZERO
 var player: Node2D
 var flight_time_remaining := 0.0
 var shot_speed_scale := 1.0
+var shot_wind_acceleration := 0.0
 var shot_trail: Array[Vector2] = []
 var reset_pending := false
 var reset_time_remaining := 0.0
@@ -79,7 +81,7 @@ func _physics_process(delta: float) -> void:
 			shot_missed.emit()
 			reset_to_ready()
 		else:
-			if shot_speed_scale < 1.0:
+			if shot_speed_scale < 1.0 or shot_wind_acceleration != 0.0:
 				shot_trail.append(global_position)
 				if shot_trail.size() > TRAIL_LENGTH:
 					shot_trail.pop_front()
@@ -90,19 +92,26 @@ func move_shot(delta: float) -> void:
 	var viewport_size := get_viewport_rect().size
 	var sideline_inset := viewport_size.x * SIDELINE_INSET_RATIO
 	var radius := (hitbox.shape as CircleShape2D).radius
-	var next_position := global_position + velocity * delta
+	var step_velocity := velocity
+	step_velocity.x += shot_wind_acceleration * delta * 0.5
+	var next_position := global_position + step_velocity * delta
+	var remaining_time := delta
 
-	if not sideline_bounce_used and velocity.x != 0.0:
+	if not sideline_bounce_used and step_velocity.x != 0.0:
 		var wall_x := sideline_inset + radius
-		if velocity.x > 0.0:
+		if step_velocity.x > 0.0:
 			wall_x = viewport_size.x - wall_x
-		var impact_time := maxf((wall_x - global_position.x) / velocity.x, 0.0)
+		var impact_time := maxf((wall_x - global_position.x) / step_velocity.x, 0.0)
 		var impact_y := global_position.y + velocity.y * impact_time
 		if impact_time <= delta and impact_y >= 0.0 and impact_y <= viewport_size.y:
-			velocity.x = -velocity.x
-			next_position.x = wall_x + velocity.x * (delta - impact_time)
+			# Reflect the impact velocity and keep applying the same wind after the bounce.
+			velocity.x = -(velocity.x + shot_wind_acceleration * impact_time)
+			remaining_time = delta - impact_time
+			var rebound_speed := velocity.x + shot_wind_acceleration * remaining_time * 0.5
+			next_position.x = wall_x + rebound_speed * remaining_time
 			sideline_bounce_used = true
 
+	velocity.x += shot_wind_acceleration * remaining_time
 	global_position = next_position
 	var side_exit_inset := sideline_inset - radius if sideline_bounce_used else -offscreen_margin
 	if (
@@ -117,9 +126,10 @@ func move_shot(delta: float) -> void:
 func _draw() -> void:
 	var pixel := ball_radius * 2.0 / BALL_PIXELS.size()
 	var grid := Vector2.ONE * pixel
+	var trail_opacity := 0.34 if shot_wind_acceleration != 0.0 else 0.65
 	for index in range(shot_trail.size()):
 		var point := (shot_trail[index] - global_position).snapped(grid)
-		var alpha := 0.65 * (index + 1) / TRAIL_LENGTH
+		var alpha := trail_opacity * (index + 1) / TRAIL_LENGTH
 		draw_rect(Rect2(point - grid, grid * 2.0), Color(TRAIL_COLOR, alpha))
 	var shadow := Color(0.025, 0.065, 0.12, 0.55)
 	draw_rect(Rect2(-pixel * 2.0, pixel * 1.5, pixel * 5.0, pixel * 3.0), shadow)
@@ -137,7 +147,7 @@ func follow_player() -> void:
 
 	global_position = player.global_position + ready_offset
 
-func launch(direction: Vector2, speed_scale: float = 1.0) -> bool:
+func launch(direction: Vector2, speed_scale: float = 1.0, wind_acceleration: float = 0.0) -> bool:
 	if not is_ready():
 		return false
 
@@ -148,7 +158,10 @@ func launch(direction: Vector2, speed_scale: float = 1.0) -> bool:
 	shot_origin = global_position
 	state = BallState.IN_FLIGHT
 	shot_speed_scale = speed_scale
+	shot_wind_acceleration = wind_acceleration
 	velocity = direction.normalized() * shot_speed
+	# Start with some sideways speed from the wind before it builds during flight.
+	velocity.x += shot_wind_acceleration * WIND_LAUNCH_BOOST_SECONDS
 	flight_time_remaining = max_flight_time
 	visible = true
 	resolve_launch_overlaps()
@@ -180,6 +193,7 @@ func reset_to_ready() -> void:
 	velocity = Vector2.ZERO
 	flight_time_remaining = 0.0
 	shot_speed_scale = 1.0
+	shot_wind_acceleration = 0.0
 	shot_trail.clear()
 	queue_redraw()
 	reset_pending = false
@@ -193,6 +207,7 @@ func reset_to_ready() -> void:
 func schedule_reset() -> void:
 	state = BallState.READY
 	velocity = Vector2.ZERO
+	shot_wind_acceleration = 0.0
 	shot_trail.clear()
 	reset_pending = true
 	reset_time_remaining = reset_delay

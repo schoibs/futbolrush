@@ -12,8 +12,12 @@
 [ext_resource type="PackedScene" path="res://scenes/DefenderTracker.tscn" id="9_tracker"]
 [ext_resource type="PackedScene" path="res://scenes/DefenderHeavy.tscn" id="10_heavy"]
 [ext_resource type="Script" path="res://scripts/winter_effects.gd" id="11_winter"]
-[ext_resource type="PackedScene" path="res://scenes/WinterBadge.tscn" id="12_badge"]
+[ext_resource type="PackedScene" path="res://scenes/EventBadge.tscn" id="12_badge"]
 [ext_resource type="Script" path="res://scripts/winter_freeze.gd" id="13_winter_event"]
+[ext_resource type="Texture2D" path="res://art/sprites/events/winter_freeze.png" id="14_snowflake"]
+[ext_resource type="Script" path="res://scripts/crosswind.gd" id="15_crosswind_event"]
+[ext_resource type="Script" path="res://scripts/wind_effects.gd" id="16_wind"]
+[ext_resource type="Texture2D" path="res://art/sprites/events/crosswind.png" id="17_windsock"]
 
 [node name="Main" type="Node2D" unique_id=593698997 node_paths=PackedStringArray("match_events")]
 texture_filter = 1
@@ -22,7 +26,7 @@ defender_scene = ExtResource("2_vcsgt")
 sprinter_defender_scene = ExtResource("3_c01mt")
 tracker_defender_scene = ExtResource("9_tracker")
 heavy_defender_scene = ExtResource("10_heavy")
-match_events = [NodePath("WinterFreeze")]
+match_events = [NodePath("WinterFreeze"), NodePath("Crosswind")]
 
 [node name="PitchBackground" type="Node2D" parent="." unique_id=778941993]
 script = ExtResource("4_c01mt")
@@ -34,7 +38,19 @@ texture = ExtResource("5_nxtc6")
 visible = false
 script = ExtResource("11_winter")
 
+[node name="WindEffects" type="Node2D" parent="PitchBackground"]
+visible = false
+script = ExtResource("16_wind")
+
 [node name="WinterBadge" parent="." instance=ExtResource("12_badge")]
+title = "WINTER FREEZE"
+icon = ExtResource("14_snowflake")
+cue = "PLAY SLOWS DOWN"
+
+[node name="CrosswindBadge" parent="." instance=ExtResource("12_badge")]
+custom_minimum_size = Vector2(356, 0)
+title = "CROSSWIND"
+icon = ExtResource("17_windsock")
 
 [node name="Goal" parent="." unique_id=2038109294 instance=ExtResource("8_jlsqs")]
 position = Vector2(360, 45)
@@ -57,6 +73,13 @@ duration = 10.0
 badge = NodePath("../WinterBadge")
 pitch_effects = NodePath("../PitchBackground/WinterEffects")
 
+[node name="Crosswind" type="Node" parent="." node_paths=PackedStringArray("badge", "pitch_effects")]
+script = ExtResource("15_crosswind_event")
+duration = 14.0
+badge = NodePath("../CrosswindBadge")
+pitch_effects = NodePath("../PitchBackground/WindEffects")
+
 [connection signal="timeout" from="SpawnTimer" to="." method="_on_spawn_timer_timeout"]
 [connection signal="run_requested" from="HUD" to="." method="start_run"]
 [connection signal="speed_scale_requested" from="WinterFreeze" to="." method="set_play_speed_scale"]
+[connection signal="wind_acceleration_requested" from="Crosswind" to="." method="set_wind_acceleration"]
