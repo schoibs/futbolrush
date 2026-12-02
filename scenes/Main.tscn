@@ -11,20 +11,30 @@
 [ext_resource type="PackedScene" uid="uid://c5y7s4ymcwtu4" path="res://scenes/Goal.tscn" id="8_jlsqs"]
 [ext_resource type="PackedScene" path="res://scenes/DefenderTracker.tscn" id="9_tracker"]
 [ext_resource type="PackedScene" path="res://scenes/DefenderHeavy.tscn" id="10_heavy"]
+[ext_resource type="Script" path="res://scripts/winter_effects.gd" id="11_winter"]
+[ext_resource type="PackedScene" path="res://scenes/WinterBadge.tscn" id="12_badge"]
+[ext_resource type="Script" path="res://scripts/winter_freeze.gd" id="13_winter_event"]
 
-[node name="Main" type="Node2D" unique_id=593698997]
+[node name="Main" type="Node2D" unique_id=593698997 node_paths=PackedStringArray("match_events")]
 texture_filter = 1
 script = ExtResource("1_0bbpv")
 defender_scene = ExtResource("2_vcsgt")
 sprinter_defender_scene = ExtResource("3_c01mt")
 tracker_defender_scene = ExtResource("9_tracker")
 heavy_defender_scene = ExtResource("10_heavy")
+match_events = [NodePath("WinterFreeze")]
 
 [node name="PitchBackground" type="Node2D" parent="." unique_id=778941993]
 script = ExtResource("4_c01mt")
 
 [node name="PitchSprite" type="Sprite2D" parent="PitchBackground" unique_id=182517325]
 texture = ExtResource("5_nxtc6")
+
+[node name="WinterEffects" type="Node2D" parent="PitchBackground"]
+visible = false
+script = ExtResource("11_winter")
+
+[node name="WinterBadge" parent="." instance=ExtResource("12_badge")]
 
 [node name="Goal" parent="." unique_id=2038109294 instance=ExtResource("8_jlsqs")]
 position = Vector2(360, 45)
@@ -41,5 +51,12 @@ position = Vector2(360, 1060)
 
 [node name="HUD" parent="." unique_id=506885416 instance=ExtResource("3_vcsgt")]
 
+[node name="WinterFreeze" type="Node" parent="." node_paths=PackedStringArray("badge", "pitch_effects")]
+script = ExtResource("13_winter_event")
+duration = 10.0
+badge = NodePath("../WinterBadge")
+pitch_effects = NodePath("../PitchBackground/WinterEffects")
+
 [connection signal="timeout" from="SpawnTimer" to="." method="_on_spawn_timer_timeout"]
 [connection signal="run_requested" from="HUD" to="." method="start_run"]
+[connection signal="speed_scale_requested" from="WinterFreeze" to="." method="set_play_speed_scale"]

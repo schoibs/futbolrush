@@ -17,6 +17,7 @@ var previous_player_x := 0.0
 var was_near_player := false
 var made_close_dodge := false
 var close_call_resolved := false
+var play_speed_scale := 1.0
 
 func _ready() -> void:
 	add_to_group("defender")
@@ -32,12 +33,16 @@ func _ready() -> void:
 		run_animation.play("run")
 
 func _physics_process(delta: float) -> void:
-	position.y += speed * delta
+	position.y += speed * delta * play_speed_scale
 	check_close_call()
 
 	var viewport_height := get_viewport_rect().size.y
 	if position.y - half_height > viewport_height:
 		queue_free()
+
+func set_play_speed_scale(speed_scale: float) -> void:
+	play_speed_scale = speed_scale
+	run_animation.speed_scale = speed_scale
 
 func check_close_call() -> void:
 	if close_call_resolved or not is_instance_valid(player_hitbox):

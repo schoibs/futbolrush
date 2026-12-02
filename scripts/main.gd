@@ -3,6 +3,8 @@ extends Node2D
 enum GameState { START, PLAYING, GAME_OVER }
 
 const AimIndicator := preload("res://scripts/aim_indicator.gd")
+const EventScheduler := preload("res://scripts/event_scheduler.gd")
+const MatchEvent := preload("res://scripts/match_event.gd")
 
 @export_group("Difficulty")
 @export var intro_spawn_interval := 1.20
@@ -37,6 +39,9 @@ const AimIndicator := preload("res://scripts/aim_indicator.gd")
 @export var goal_half_width := 110.0
 @export var goal_horizontal_margin := 24.0
 
+@export_group("Random Events")
+@export var match_events: Array[MatchEvent] = []
+
 @onready var goal = $Goal
 @onready var defender_container: Node2D = $DefenderContainer
 @onready var spawn_timer: Timer = $SpawnTimer
@@ -44,6 +49,7 @@ const AimIndicator := preload("res://scripts/aim_indicator.gd")
 @onready var player_hitbox: CollisionShape2D = $Player/CollisionShape2D
 @onready var hud = $HUD
 @onready var ball = $Ball
+@onready var event_scheduler := EventScheduler.new(match_events)
 
 #user:// is Godot's writable local data path for the current user
 const SAVE_PATH := "user://futbolrush.cfg"
@@ -68,6 +74,7 @@ var best_score := 0
 var elapsed_time := 0.0
 var shot_elapsed_time := 0.0
 var goal_move_direction := 1.0
+var play_speed_scale := 1.0
 var save_config := ConfigFile.new()
 
 func _ready() -> void:
@@ -94,7 +101,8 @@ func _process(delta: float) -> void:
 	var elapsed_seconds := floori(elapsed_time)
 	if elapsed_seconds != previous_seconds:
 		hud.set_elapsed_time(elapsed_seconds)
-	update_goal_motion(delta)
+	update_goal_motion(delta * play_speed_scale)
+	event_scheduler.advance(elapsed_time)
 
 func enter_start_state() -> void:
 	game_state = GameState.START
@@ -104,6 +112,7 @@ func enter_start_state() -> void:
 	missed_last_shot = false
 	elapsed_time = 0.0
 	spawn_timer.stop()
+	event_scheduler.reset()
 	clear_defenders()
 	reset_player()
 	ball.reset_to_ready()
@@ -120,6 +129,8 @@ func start_run() -> void:
 	missed_last_shot = false
 	goal.clear_goal_feedback()
 	elapsed_time = 0.0
+	spawn_timer.stop()
+	event_scheduler.reset()
 	clear_defenders()
 	reset_player()
 	ball.reset_to_ready()
@@ -131,8 +142,16 @@ func start_run() -> void:
 	start_spawn_timer()
 
 func start_spawn_timer() -> void:
-	spawn_timer.wait_time = get_current_spawn_interval()
-	spawn_timer.start()
+	spawn_timer.start(get_current_spawn_interval() / play_speed_scale)
+
+func set_play_speed_scale(speed_scale: float) -> void:
+	# Convert the time left to the new rate while preserving the countdown's progress.
+	if not spawn_timer.is_stopped():
+		spawn_timer.start(spawn_timer.time_left * play_speed_scale / speed_scale)
+	play_speed_scale = speed_scale
+	player.set_play_speed_scale(speed_scale)
+	for defender in defender_container.get_children():
+		defender.set_play_speed_scale(speed_scale)
 
 func enter_game_over_state() -> void:
 	if game_state == GameState.GAME_OVER:
@@ -141,6 +160,7 @@ func enter_game_over_state() -> void:
 	game_state = GameState.GAME_OVER
 	goal.clear_goal_feedback()
 	spawn_timer.stop()
+	event_scheduler.reset()
 	player.set_physics_process(false)
 	player.set_aim_active(false)
 	ball.reset_to_ready()
@@ -177,6 +197,7 @@ func spawn_defender() -> void:
 	defender.hit_player.connect(_on_defender_hit_player)
 	defender.close_call.connect(_on_defender_close_call)
 	defender_container.add_child(defender)
+	defender.set_play_speed_scale(play_speed_scale)
 
 func get_current_spawn_interval() -> float:
 	if elapsed_time < MID_DIFFICULTY_SECONDS:
@@ -338,5 +359,5 @@ func _on_player_shoot_requested(direction: Vector2) -> void:
 	if game_state != GameState.PLAYING:
 		return
 
-	if ball.launch(direction):
+	if ball.launch(direction, play_speed_scale):
 		shot_elapsed_time = elapsed_time

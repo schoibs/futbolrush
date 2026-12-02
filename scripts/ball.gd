@@ -6,6 +6,8 @@ enum BallState { READY, IN_FLIGHT }
 
 # Distance from the viewport edge to the painted sideline in pitch_pixel.png.
 const SIDELINE_INSET_RATIO := 5.0 / 180.0
+const TRAIL_LENGTH := 6
+const TRAIL_COLOR := Color("#b8edff")
 
 const BALL_PIXELS := [
 	"  ###  ",
@@ -44,6 +46,8 @@ var velocity := Vector2.ZERO
 var shot_origin := Vector2.ZERO
 var player: Node2D
 var flight_time_remaining := 0.0
+var shot_speed_scale := 1.0
+var shot_trail: Array[Vector2] = []
 var reset_pending := false
 var reset_time_remaining := 0.0
 var sideline_bounce_used := false
@@ -59,8 +63,6 @@ func setup(follow_player: Node2D) -> void:
 	reset_to_ready()
 
 func _physics_process(delta: float) -> void:
-	update_bounce_cooldown(delta)
-
 	if reset_pending:
 		reset_time_remaining -= delta
 		if reset_time_remaining <= 0.0:
@@ -70,12 +72,19 @@ func _physics_process(delta: float) -> void:
 	if state == BallState.READY:
 		follow_player()
 	elif state == BallState.IN_FLIGHT:
-		flight_time_remaining -= delta
+		var shot_delta := delta * shot_speed_scale
+		update_bounce_cooldown(shot_delta)
+		flight_time_remaining -= shot_delta
 		if flight_time_remaining <= 0.0:
 			shot_missed.emit()
 			reset_to_ready()
 		else:
-			move_shot(delta)
+			if shot_speed_scale < 1.0:
+				shot_trail.append(global_position)
+				if shot_trail.size() > TRAIL_LENGTH:
+					shot_trail.pop_front()
+				queue_redraw()
+			move_shot(shot_delta)
 
 func move_shot(delta: float) -> void:
 	var viewport_size := get_viewport_rect().size
@@ -107,6 +116,11 @@ func move_shot(delta: float) -> void:
 
 func _draw() -> void:
 	var pixel := ball_radius * 2.0 / BALL_PIXELS.size()
+	var grid := Vector2.ONE * pixel
+	for index in range(shot_trail.size()):
+		var point := (shot_trail[index] - global_position).snapped(grid)
+		var alpha := 0.65 * (index + 1) / TRAIL_LENGTH
+		draw_rect(Rect2(point - grid, grid * 2.0), Color(TRAIL_COLOR, alpha))
 	var shadow := Color(0.025, 0.065, 0.12, 0.55)
 	draw_rect(Rect2(-pixel * 2.0, pixel * 1.5, pixel * 5.0, pixel * 3.0), shadow)
 	for y in range(BALL_PIXELS.size()):
@@ -123,7 +137,7 @@ func follow_player() -> void:
 
 	global_position = player.global_position + ready_offset
 
-func launch(direction: Vector2) -> bool:
+func launch(direction: Vector2, speed_scale: float = 1.0) -> bool:
 	if not is_ready():
 		return false
 
@@ -133,6 +147,7 @@ func launch(direction: Vector2) -> bool:
 	follow_player()
 	shot_origin = global_position
 	state = BallState.IN_FLIGHT
+	shot_speed_scale = speed_scale
 	velocity = direction.normalized() * shot_speed
 	flight_time_remaining = max_flight_time
 	visible = true
@@ -164,6 +179,9 @@ func reset_to_ready() -> void:
 	state = BallState.READY
 	velocity = Vector2.ZERO
 	flight_time_remaining = 0.0
+	shot_speed_scale = 1.0
+	shot_trail.clear()
+	queue_redraw()
 	reset_pending = false
 	reset_time_remaining = 0.0
 	sideline_bounce_used = false
@@ -175,6 +193,7 @@ func reset_to_ready() -> void:
 func schedule_reset() -> void:
 	state = BallState.READY
 	velocity = Vector2.ZERO
+	shot_trail.clear()
 	reset_pending = true
 	reset_time_remaining = reset_delay
 	visible = false

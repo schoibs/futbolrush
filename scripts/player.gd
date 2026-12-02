@@ -14,6 +14,7 @@ const AimIndicator := preload("res://scripts/aim_indicator.gd")
 @onready var aim_indicator: AimIndicator = $AimIndicator
 
 var velocity := Vector2.ZERO
+var play_speed_scale := 1.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -25,8 +26,9 @@ func _ready() -> void:
 	set_aim_active(false)
 
 func _physics_process(delta: float) -> void:
-	update_movement(delta)
-	aim_indicator.advance(delta)
+	var movement_delta := delta * play_speed_scale
+	update_movement(movement_delta)
+	aim_indicator.advance(movement_delta)
 	handle_shoot_input()
 	
 func update_movement(delta: float) -> void:
@@ -50,6 +52,10 @@ func update_movement(delta: float) -> void:
 
 func set_aim_settings(range_degrees: float, sweep_speed: float) -> void:
 	aim_indicator.set_sweep(range_degrees, sweep_speed)
+
+func set_play_speed_scale(speed_scale: float) -> void:
+	play_speed_scale = speed_scale
+	player_animation.speed_scale = speed_scale
 
 func handle_shoot_input() -> void:
 	if Input.is_action_just_pressed("shoot"):
