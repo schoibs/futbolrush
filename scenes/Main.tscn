@@ -29,7 +29,7 @@ defender_scene = ExtResource("2_vcsgt")
 sprinter_defender_scene = ExtResource("3_c01mt")
 tracker_defender_scene = ExtResource("9_tracker")
 heavy_defender_scene = ExtResource("10_heavy")
-match_events = [NodePath("IcePitch")]
+match_events = [NodePath("WinterFreeze"), NodePath("Crosswind"), NodePath("IcePitch")]
 
 [node name="PitchBackground" type="Node2D" parent="." unique_id=778941993]
 script = ExtResource("4_c01mt")
