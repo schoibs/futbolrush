@@ -18,6 +18,9 @@
 [ext_resource type="Script" path="res://scripts/crosswind.gd" id="15_crosswind_event"]
 [ext_resource type="Script" path="res://scripts/wind_effects.gd" id="16_wind"]
 [ext_resource type="Texture2D" path="res://art/sprites/events/crosswind.png" id="17_windsock"]
+[ext_resource type="Script" path="res://scripts/ice_pitch.gd" id="18_ice_event"]
+[ext_resource type="Script" path="res://scripts/ice_effects.gd" id="19_ice"]
+[ext_resource type="Texture2D" path="res://art/sprites/events/ice_pitch.png" id="20_skate"]
 
 [node name="Main" type="Node2D" unique_id=593698997 node_paths=PackedStringArray("match_events")]
 texture_filter = 1
@@ -26,7 +29,7 @@ defender_scene = ExtResource("2_vcsgt")
 sprinter_defender_scene = ExtResource("3_c01mt")
 tracker_defender_scene = ExtResource("9_tracker")
 heavy_defender_scene = ExtResource("10_heavy")
-match_events = [NodePath("WinterFreeze"), NodePath("Crosswind")]
+match_events = [NodePath("IcePitch")]
 
 [node name="PitchBackground" type="Node2D" parent="." unique_id=778941993]
 script = ExtResource("4_c01mt")
@@ -42,6 +45,11 @@ script = ExtResource("11_winter")
 visible = false
 script = ExtResource("16_wind")
 
+[node name="IceEffects" type="Node2D" parent="PitchBackground" node_paths=PackedStringArray("player")]
+visible = false
+script = ExtResource("19_ice")
+player = NodePath("../../Player")
+
 [node name="WinterBadge" parent="." instance=ExtResource("12_badge")]
 title = "WINTER FREEZE"
 icon = ExtResource("14_snowflake")
@@ -51,6 +59,11 @@ cue = "PLAY SLOWS DOWN"
 custom_minimum_size = Vector2(356, 0)
 title = "CROSSWIND"
 icon = ExtResource("17_windsock")
+
+[node name="IcePitchBadge" parent="." instance=ExtResource("12_badge")]
+title = "ICE PITCH"
+icon = ExtResource("20_skate")
+cue = "BRAKE EARLY"
 
 [node name="Goal" parent="." unique_id=2038109294 instance=ExtResource("8_jlsqs")]
 position = Vector2(360, 45)
@@ -79,7 +92,14 @@ duration = 14.0
 badge = NodePath("../CrosswindBadge")
 pitch_effects = NodePath("../PitchBackground/WindEffects")
 
+[node name="IcePitch" type="Node" parent="." node_paths=PackedStringArray("badge", "pitch_effects")]
+script = ExtResource("18_ice_event")
+duration = 9.0
+badge = NodePath("../IcePitchBadge")
+pitch_effects = NodePath("../PitchBackground/IceEffects")
+
 [connection signal="timeout" from="SpawnTimer" to="." method="_on_spawn_timer_timeout"]
 [connection signal="run_requested" from="HUD" to="." method="start_run"]
 [connection signal="speed_scale_requested" from="WinterFreeze" to="." method="set_play_speed_scale"]
 [connection signal="wind_acceleration_requested" from="Crosswind" to="." method="set_wind_acceleration"]
+[connection signal="release_friction_scale_requested" from="IcePitch" to="Player" method="set_release_friction_scale"]

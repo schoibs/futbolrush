@@ -15,6 +15,8 @@ const AimIndicator := preload("res://scripts/aim_indicator.gd")
 
 var velocity := Vector2.ZERO
 var play_speed_scale := 1.0
+var has_movement_input := false
+var _release_friction_scale := 1.0
 
 func _ready() -> void:
 	add_to_group("player")
@@ -33,8 +35,9 @@ func _physics_process(delta: float) -> void:
 	
 func update_movement(delta: float) -> void:
 	var direction := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	has_movement_input = direction != Vector2.ZERO
 
-	var response := acceleration if direction != Vector2.ZERO else friction
+	var response := acceleration if has_movement_input else friction * _release_friction_scale
 	velocity = velocity.lerp(direction * max_speed, 1.0 - exp(-response * delta))
 
 	position += velocity * delta
@@ -56,6 +59,9 @@ func set_aim_settings(range_degrees: float, sweep_speed: float) -> void:
 func set_play_speed_scale(speed_scale: float) -> void:
 	play_speed_scale = speed_scale
 	player_animation.speed_scale = speed_scale
+
+func set_release_friction_scale(friction_scale: float) -> void:
+	_release_friction_scale = friction_scale
 
 func handle_shoot_input() -> void:
 	if Input.is_action_just_pressed("shoot"):
