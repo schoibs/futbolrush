@@ -60,6 +60,8 @@ const SAVE_AIM_RANGE := "range_degrees"
 const SAVE_SWEEP_SPEED := "sweep_speed"
 const MID_DIFFICULTY_SECONDS := 20.0
 const LATE_DIFFICULTY_SECONDS := 60.0
+const MID_GOAL_SPEED_MULTIPLIER := 1.5
+const LATE_GOAL_SPEED_MULTIPLIER := 1.875
 const TIME_BONUS_INTERVAL := 15.0
 const RANGE_BONUS_THRESHOLDS := [700.0, 850.0, 1000.0]
 const BOUNCE_GOAL_BONUS := 2
@@ -292,9 +294,14 @@ func update_goal_motion(delta: float) -> void:
 	var viewport_width := get_viewport_rect().size.x
 	var min_goal_x := goal_half_width + goal_horizontal_margin
 	var max_goal_x := viewport_width - goal_half_width - goal_horizontal_margin
+	var speed := goal_move_speed
+	if elapsed_time >= LATE_DIFFICULTY_SECONDS:
+		speed *= LATE_GOAL_SPEED_MULTIPLIER
+	elif elapsed_time >= MID_DIFFICULTY_SECONDS:
+		speed *= MID_GOAL_SPEED_MULTIPLIER
 
 	goal.position.y = goal_y
-	goal.position.x += goal_move_direction * goal_move_speed * delta
+	goal.position.x += goal_move_direction * speed * delta
 
 	if goal.position.x >= max_goal_x:
 		goal.position.x = max_goal_x
