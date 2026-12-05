@@ -1,4 +1,4 @@
-extends Area2D
+extends Node2D
 
 signal ball_entered(ball: Area2D)
 
@@ -7,19 +7,18 @@ const FRAME_LIGHT := Color("#eef6da")
 const FRAME_SHADE := Color("#87adab")
 const NET_LIGHT := Color("#436979")
 
-@onready var goal_shape: RectangleShape2D = $CollisionShape2D.shape
+@export var size := Vector2(220.0, 70.0)
 
+@onready var half_size := (size * 0.5).snapped(Vector2.ONE * PIXEL)
+
+var physics_motion := Vector2.ZERO
 var celebration_progress := 1.0:
 	set(value):
 		celebration_progress = value
 		queue_redraw()
 var celebration_tween: Tween
 
-func _ready() -> void:
-	area_entered.connect(_on_area_entered)
-
 func _draw() -> void:
-	var half_size := Vector2(snappedf(goal_shape.size.x, PIXEL * 2), snappedf(goal_shape.size.y, PIXEL * 2)) * 0.5
 	var tiers := 3
 	var tier_height := half_size.y * 2.0 / tiers
 	draw_rect(Rect2(-half_size + Vector2(0, 8), half_size * 2.0), Color(0.025, 0.065, 0.12, 0.55))
@@ -57,6 +56,40 @@ func clear_goal_feedback() -> void:
 		celebration_tween.kill()
 	celebration_progress = 1.0
 
-func _on_area_entered(area: Area2D) -> void:
-	if area.is_in_group("ball"):
-		ball_entered.emit(area)
+func resolve_shot(
+	ball: Area2D, target: Vector2, delta: float, start_fraction: float, end_fraction: float
+) -> bool:
+	# Work in the moving goal's frame so a post can also move into the ball.
+	var start := ball.global_position - global_position + physics_motion * (1.0 - start_fraction)
+	var end := target - global_position + physics_motion * (1.0 - end_fraction)
+	var radius := (ball.hitbox.shape as CircleShape2D).radius
+	var post_x := half_size.x - PIXEL
+	var post_y := half_size.y - PIXEL
+	var impact_fraction := INF
+	var impact_normal := Vector2.ZERO
+	for x in [-post_x, post_x]:
+		var post := Vector2(x, post_y)
+		var contact := Geometry2D.segment_intersects_circle(start, end, post, radius + PIXEL)
+		if contact >= 0.0 and contact < impact_fraction:
+			var normal := (start.lerp(end, contact) - post).normalized()
+			if (end - start).dot(normal) < 0.0:
+				impact_fraction = contact
+				impact_normal = normal
+
+	# Score when the trailing edge of the ball reaches the goal line.
+	var scoring_y := post_y - radius
+	if start.y > scoring_y and end.y <= scoring_y:
+		var crossing := (scoring_y - start.y) / (end.y - start.y)
+		var crossing_x := lerpf(start.x, end.x, crossing)
+		if crossing < impact_fraction and absf(crossing_x) < post_x - PIXEL:
+			ball.global_position = ball.global_position.lerp(target, crossing)
+			ball_entered.emit(ball)
+			return true
+
+	if impact_normal == Vector2.ZERO:
+		return false
+
+	var impact_time := delta * (end_fraction - start_fraction) * impact_fraction
+	var contact_position := global_position + start.lerp(end, impact_fraction)
+	ball.bounce_from_goalpost(contact_position, impact_normal, physics_motion / delta, impact_time)
+	return true

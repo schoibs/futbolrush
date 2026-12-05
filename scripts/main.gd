@@ -84,7 +84,7 @@ var save_config := ConfigFile.new()
 func _ready() -> void:
 	randomize()
 	player_start_position = player.position
-	ball.setup(player)
+	ball.setup(player, goal)
 	
 	position_goal()
 	load_save_data()
@@ -105,8 +105,13 @@ func _process(delta: float) -> void:
 	var elapsed_seconds := floori(elapsed_time)
 	if elapsed_seconds != previous_seconds:
 		hud.set_elapsed_time(elapsed_seconds)
-	update_goal_motion(delta * play_speed_scale)
 	event_scheduler.advance(elapsed_time)
+
+func _physics_process(delta: float) -> void:
+	if game_state == GameState.PLAYING:
+		var previous_position: Vector2 = goal.global_position
+		update_goal_motion(delta * play_speed_scale)
+		goal.physics_motion = goal.global_position - previous_position
 
 func enter_start_state() -> void:
 	game_state = GameState.START

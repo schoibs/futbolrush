@@ -22,7 +22,7 @@ FutbolRush is a small portrait-oriented 2D football shooting game. You control a
 - Avoid the defenders. Colliding with a defender ends the game. 
 - The defenders get faster and appear more often as you survive. Different type of defenders join the game as the game progresses.
 - The goal moves from side to side and speeds up at 20 and 60 seconds. Your aim sweeps back and forth.
-- The ball can bounce off defenders and bank off either sideline once per shot. A second sideline exit ends the shot. You can shoot again once the ball scores, goes out, or reaches the 2-second flight limit. A timeout counts as a miss.
+- The ball can bounce off goalposts and defenders, and bank off either sideline once per shot. A second sideline exit ends the shot. You can shoot again once the ball scores, goes out, or reaches the 2-second flight limit. A timeout counts as a miss.
 - Score consecutive goals to build a streak: your first goal is worth 1 streak point, and each consecutive goal adds another. A miss resets the streak.
 - Goals also earn bonus points for surviving longer and shooting from farther away. The time bonus increases by 1 point for every 15 seconds survived when you shoot; longer shots can earn up to 3 range points.
 - A goal earns 2 extra points if the shot bounced off a sideline or defender.

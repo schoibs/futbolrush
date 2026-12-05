@@ -2,11 +2,5 @@
 
 [ext_resource type="Script" uid="uid://smklyotxo15l" path="res://scripts/goal.gd" id="1_grq7m"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_grq7m"]
-size = Vector2(220, 70)
-
-[node name="Goal" type="Area2D" unique_id=2038109294]
+[node name="Goal" type="Node2D" unique_id=2038109294]
 script = ExtResource("1_grq7m")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=271426588]
-shape = SubResource("RectangleShape2D_grq7m")

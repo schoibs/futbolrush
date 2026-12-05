@@ -4,6 +4,7 @@ signal shot_missed
 
 enum BallState { READY, IN_FLIGHT }
 
+const Goal := preload("res://scripts/goal.gd")
 # Distance from the viewport edge to the painted sideline in pitch_pixel.png.
 const SIDELINE_INSET_RATIO := 5.0 / 180.0
 const WIND_LAUNCH_BOOST_SECONDS := 0.4
@@ -46,6 +47,7 @@ var state := BallState.READY
 var velocity := Vector2.ZERO
 var shot_origin := Vector2.ZERO
 var player: Node2D
+var goal: Goal
 var flight_time_remaining := 0.0
 var shot_speed_scale := 1.0
 var shot_wind_acceleration := 0.0
@@ -60,8 +62,9 @@ func _ready() -> void:
 	add_to_group("ball")
 	area_entered.connect(_on_area_entered)
 
-func setup(follow_player: Node2D) -> void:
+func setup(follow_player: Node2D, shot_goal: Goal) -> void:
 	player = follow_player
+	goal = shot_goal
 	reset_to_ready()
 
 func _physics_process(delta: float) -> void:
@@ -104,12 +107,19 @@ func move_shot(delta: float) -> void:
 		var impact_time := maxf((wall_x - global_position.x) / step_velocity.x, 0.0)
 		var impact_y := global_position.y + velocity.y * impact_time
 		if impact_time <= delta and impact_y >= 0.0 and impact_y <= viewport_size.y:
+			var impact_position := Vector2(wall_x, impact_y)
+			if goal.resolve_shot(self, impact_position, delta, 0.0, impact_time / delta):
+				return
+			global_position = impact_position
 			# Reflect the impact velocity and keep applying the same wind after the bounce.
 			velocity.x = -(velocity.x + shot_wind_acceleration * impact_time)
 			remaining_time = delta - impact_time
 			var rebound_speed := velocity.x + shot_wind_acceleration * remaining_time * 0.5
 			next_position.x = wall_x + rebound_speed * remaining_time
 			sideline_bounce_used = true
+
+	if goal.resolve_shot(self, next_position, delta, 1.0 - remaining_time / delta, 1.0):
+		return
 
 	velocity.x += shot_wind_acceleration * remaining_time
 	global_position = next_position
@@ -257,9 +267,19 @@ func bounce_from_defender(defender: Area2D) -> void:
 	if velocity.dot(normal) >= 0.0:
 		return
 
-	velocity = velocity.bounce(normal) * bounce_damping
-	if velocity.length() < min_bounce_speed:
-		velocity = velocity.normalized() * min_bounce_speed
-
+	reflect_bounce(normal)
 	last_bounced_defender_id = defender_id
 	bounce_cooldown_remaining = bounce_cooldown
+
+func bounce_from_goalpost(
+	contact_position: Vector2, normal: Vector2, post_velocity: Vector2, impact_time: float
+) -> void:
+	global_position = contact_position + normal * bounce_separation
+	velocity.x += shot_wind_acceleration * impact_time
+	reflect_bounce(normal, post_velocity)
+
+func reflect_bounce(normal: Vector2, surface_velocity := Vector2.ZERO) -> void:
+	var rebound := (velocity - surface_velocity).bounce(normal) * bounce_damping
+	if rebound.length() < min_bounce_speed:
+		rebound = rebound.normalized() * min_bounce_speed
+	velocity = rebound + surface_velocity
