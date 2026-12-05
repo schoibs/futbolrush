@@ -63,6 +63,7 @@ const LATE_DIFFICULTY_SECONDS := 60.0
 const TIME_BONUS_INTERVAL := 15.0
 const RANGE_BONUS_THRESHOLDS := [700.0, 850.0, 1000.0]
 const BOUNCE_GOAL_BONUS := 2
+const LATE_MISS_PENALTY_SECONDS := 60.0
 
 var game_state := GameState.START
 var player_start_position := Vector2.ZERO
@@ -344,9 +345,11 @@ func _on_shot_missed() -> void:
 		hud.clear_shot_feedback()
 		return
 
-	score -= 1
+	var penalty := 2 if shot_elapsed_time >= LATE_MISS_PENALTY_SECONDS else 1
+	var points_lost := mini(score, penalty)
+	score -= points_lost
 	hud.set_score(score, goals)
-	hud.play_miss_feedback()
+	hud.play_miss_feedback(points_lost)
 
 func _on_defender_hit_player() -> void:
 	enter_game_over_state()
