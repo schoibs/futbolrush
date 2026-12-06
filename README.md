@@ -3,6 +3,7 @@
 FutbolRush is a small portrait-oriented 2D football shooting game. You control a footballer near the bottom of the pitch, dodge defenders coming from above and score by shooting into the top-center goal.
 
 <a href="docs/start-screen.png"><img src="docs/start-screen.png" width="156" alt="FutbolRush title screen"></a>
+<a href="docs/settings-screen.png"><img src="docs/settings-screen.png" width="156" alt="FutbolRush settings screen"></a>
 <a href="docs/shot-in-flight.png"><img src="docs/shot-in-flight.png" width="156" alt="A shot in flight with defenders on the pitch"></a>
 <a href="docs/goal-streak.png"><img src="docs/goal-streak.png" width="156" alt="Goal celebration showing streak, time, and range bonuses"></a>
 <a href="docs/game-over.png"><img src="docs/game-over.png" width="156" alt="Game over screen showing the final score and best score"></a>
